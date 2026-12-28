@@ -299,3 +299,11 @@ Checks (assist.js, 12 matches each, v21 then v22): you hold the best goal-side m
 changes within half a second 0 in both, changes out of a challenge 0 in both, changes a match 26 then 125 (8-minute matches).
 Goals 2.0 and shots 12.1 a match between computer sides (16). Turning alone 0 of 60 lost. Full match and online: no page errors.
 Gaps for v23: kit colours paler than the clip, plain faces from the front, free-kick taker choice.
+
+## v23 (28 Dec 2026), copy in golden-hour-football-v23/
+Kits and faces, set from close-ups in the clip (9:15 and 10:40, players seen from the front). Changed: body.js, render.js, teams.js (sponsor names), main.js (version). physics.js, sim.js and net.js are the same as v22.
+Faces: low thick brows, deeper eyes with a dark upper lid, fuller lips, some mouths slightly open, stubble, warmer skin, lower hairline fading into the skin, wider jaw and neck.
+Kits: made-up sponsor on every chest, badge on the sleeves, crest higher, chest number outlined. Shoulders wider, collar lower.
+Colour: more saturated cloth and skin, and light from below is neutral, so white shirts no longer turn khaki in the shade.
+Checks: full match, team screen, replay, night, all eight kits front and back, online goal, half-time, substitution, rematch, scorer strip, no page errors. 62 draw calls.
+Next: v24 is the physics rewrite, made in its own thread. After that: hair strands and shapes, free-kick taker with hands on hips, wall.

@@ -27,7 +27,7 @@ class Renderer {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.retro = true;
     const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog(0xc9b299, 130, 420);
     this.cam = new THREE.PerspectiveCamera(24, 16 / 9, 1, 900); this.look = new THREE.Vector3(0, 0, 0); this.cx = 0; this.cz = 0;
-    s.add(this.hemi = new THREE.HemisphereLight(0xf2f1f4, 0x53684a, .67)); const sun = this.sun = new THREE.DirectionalLight(0xfff3e0, .85); sun.castShadow = true;
+    s.add(this.hemi = new THREE.HemisphereLight(0xf2f1f4, 0x6e6a66, .67)); const sun = this.sun = new THREE.DirectionalLight(0xfff3e0, .85); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 40, bottom: -40, near: 10, far: 200 }); sun.shadow.bias = -.0012; s.add(sun, sun.target);
     this.mats = {}; this.men = []; this.t = 0; this.excite = 0;
     this.sky(); this.pitch(); this.ground(); this.fans(); this.goals(); this.ballMesh(); this.marker(); this.resize();
@@ -77,7 +77,7 @@ class Renderer {
   // evening, or a night match under four floodlights: each player then throws a faint four-pointed star of shadows
   setNight(on) {
     this.night = on; this.grassMaps[+on] ||= this.pitchTex(on); this.grass.material.map = this.grassMaps[+on]; this.grass.material.needsUpdate = true;
-    this.hemi.color.set(on ? 0xdfe8ff : 0xf2f1f4); this.hemi.groundColor.set(on ? 0x46524a : 0x53684a); this.hemi.intensity = on ? .7 : .67; this.sun.color.set(on ? 0xf4f6ff : 0xfff3e0); this.sun.intensity = on ? .52 : .85; this.sun.castShadow = !on; this.scene.fog.color.set(on ? 0x141a33 : 0xc9b299);
+    this.hemi.color.set(on ? 0xdfe8ff : 0xf2f1f4); this.hemi.groundColor.set(on ? 0x46524a : 0x6e6a66); this.hemi.intensity = on ? .7 : .67; this.sun.color.set(on ? 0xf4f6ff : 0xfff3e0); this.sun.intensity = on ? .52 : .85; this.sun.castShadow = !on; this.scene.fog.color.set(on ? 0x141a33 : 0xc9b299);
     this.dome.material.color.set(on ? 0x232c55 : 0xffffff); this.hills.forEach((h, i) => h.material.color.set(on ? [0x1a1d3a, 0x12142a][i] : [0x80808c, 0x5f626c][i]));
     if (!this.star) {
       const t = this.tex(64, 128, (g, w, h) => { const q = g.createLinearGradient(0, h, 0, 0); q.addColorStop(0, 'rgba(0,0,0,.9)'); q.addColorStop(.6, 'rgba(0,0,0,.6)'); q.addColorStop(1, 'rgba(0,0,0,.15)'); g.fillStyle = q; for (const x of [21, 34]) g.fillRect(x, h * .52, 9, h * .48); g.beginPath(); g.moveTo(18, h * .56); g.lineTo(12, h * .2); g.lineTo(52, h * .2); g.lineTo(46, h * .56); g.fill(); g.beginPath(); g.ellipse(32, h * .11, 8, 11, 0, 0, 7); g.fill(); });
