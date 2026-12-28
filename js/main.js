@@ -1,5 +1,5 @@
 {
-  const VERSION = 'v29';
+  const VERSION = 'v30';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, cheerAt = 0, refT = 0, lowT = 0, low = null, lastOpp = null, hintT = 0;
   let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, night: 0, form: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
@@ -131,7 +131,7 @@
     for (const p of M.players) if (!p.off) { const opp = p.team !== side; g.fillStyle = opp ? '#5fe0d2' : '#ff7a4d'; g.strokeStyle = '#1b0a24'; g.lineWidth = 2; g.beginPath(); if (opp) g.rect(X(p.x) - 7, Z(p.z) - 7, 14, 14); else g.arc(X(p.x), Z(p.z), 8, 0, 7); g.fill(); g.stroke(); if (p === M.ctrl) { g.strokeStyle = '#ffe14a'; g.lineWidth = 4; g.beginPath(); g.arc(X(p.x), Z(p.z), 14, 0, 7); g.stroke(); } }
     g.fillStyle = '#fff'; g.beginPath(); g.arc(X(M.ball.x), Z(M.ball.z), 6, 0, 7); g.fill();
   }
-  const plate = (id, p) => { const e = $(id); if (e.dataset.p === p.id + p.name) return; e.dataset.p = p.id + p.name; e.querySelector('.cond').outerHTML = cond(p); e.querySelector('b').textContent = p.num; e.querySelector('span').textContent = p.name; e.querySelector('small').textContent = p.role; };
+  const plate = (id, p) => { const e = $(id); if (e.dataset.p === p.id + p.name) return; e.dataset.p = p.id + p.name; e.querySelector('.cond').outerHTML = cond(p); e.querySelector('b').textContent = p.num; e.querySelector('span').textContent = p.name; e.querySelector('small').textContent = p.role; e.dataset.r = p.role === 'GK' ? 'g' : p.role[1] === 'B' ? 'd' : p.role[1] === 'M' ? 'm' : 'f'; };
   const HELP = [['S', 'pass'], ['A', 'long pass, cross'], ['Q', 'through ball'], ['D', 'shoot (hold)'], ['Space', 'sprint'], ['E', 'close control']], HELPD = [['S', 'close down'], ['A', 'slide tackle'], ['W', 'keeper out'], ['D', 'team-mate press'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { freekick: [['Left / Right', 'pick a corner'], ['D', 'shoot (hold)'], ['Back + D', 'curl it'], ['S', 'short pass'], ['A', 'cross']], throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['A', 'long throw']], penalty: [['Left / Right', 'pick a corner'], ['D', 'hold, then let go']] };
   let hudKey = '';
   function hud(dt) {

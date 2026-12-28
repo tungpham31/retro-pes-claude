@@ -362,3 +362,12 @@ Advertising boards are lit as if from the front: clean white, strong colours. Ra
 Free kicks: a nearly full bar (0.95) went over in 111 of 120, now 40 of 120. Lower power is unchanged.
 Checks: full match, team screen, replay, night, set pieces, online basic, goals and strip: no page errors. 63 draw calls.
 Next: sprint lead; crowd in the home club's colours; a tunnel and openings in the stands as in the clip.
+
+## v30 (28 Dec 2026), copy in golden-hour-football-v30/
+Camera framing, shirt names, name plates. Changed: render.js, main.js (version, position tag), index.html (styles). sim.js, physics.js and net.js are the same as v29.
+Measured in the clip from the centre circle and touchline (3:00, 5:00, 5:20, 5:40): the camera aims 1 to 4 m beyond the ball, so the far boards show with the ball in midfield and the crowd shows when it is on the far side. v29 aimed 1.5 m nearer than the middle and showed mostly grass.
+Now the aim is .9 of the ball's distance from the middle, less 3.6 m. Height, tilt and lens are unchanged. frame.js takes four check pictures.
+Names on the back are larger and follow an arc across the shoulders, numbers a little larger.
+Name plates: a position tag with a coloured line (red attack, green midfield, blue defence, yellow keeper), name in the middle.
+Checks: full match, team screen, replay, night, set pieces, online basic, goals and strip: no page errors.
+Next: kicking and first-touch animation against the clip; people in the crowd when close; v24 movement waits for the owner's verdict.

@@ -11,9 +11,9 @@ const Kits = {
     if (S === 'band') f(c, 0, h * .36, w, h * .22);
     if (S === 'sleeves') { f(c, w * .2, 0, w * .1, h); f(c, w * .7, 0, w * .1, h); }
     if (S === 'sash' || S === 'chevron') for (const o of [0, w * .5, w]) { g.strokeStyle = c; g.lineWidth = h * .2; g.beginPath(); if (S === 'sash') { g.moveTo(o - w * .2, 0); g.lineTo(o + w * .2, h); } else { g.moveTo(o - w * .2, h * .2); g.lineTo(o, h * .6); g.lineTo(o + w * .2, h * .2); } g.stroke(); }
-    if (num && !plain) { g.font = `900 ${h * .46}px "Changa One", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h * .06; g.strokeStyle = T.c1; g.strokeText(num, w / 2, h * .5); g.fillStyle = T.num; g.fillText(num, w / 2, h * .5); }
+    if (num && !plain) { g.font = `900 ${h * .52}px "Changa One", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h * .06; g.strokeStyle = T.c1; g.strokeText(num, w / 2, h * .52); g.fillStyle = T.num; g.fillText(num, w / 2, h * .52); }
     if (name) { // name above the number, then cloth folds and side shading
-      g.font = `900 ${h * .095}px "Barlow Semi Condensed", Arial, sans-serif`; g.lineWidth = h * .022; const s = name.toUpperCase(), k = Math.min(1, w * .25 / g.measureText(s).width); g.save(); g.translate(w / 2, h * .175); g.scale(k, 1); g.strokeText(s, 0, 0); g.fillText(s, 0, 0); g.restore();
+      g.font = `900 ${h * .125}px "Barlow Semi Condensed", Arial, sans-serif`; g.lineWidth = h * .026; const s = name.toUpperCase(), k = Math.min(1, w * .285 / g.measureText(s).width), W = g.measureText(s).width * k, r = w * .3; for (const pen of ['strokeText', 'fillText']) { let x = -W / 2; for (const c of s) { const l = g.measureText(c).width * k, a = (x + l / 2) / r; g.save(); g.translate(w / 2 + Math.sin(a) * r, h * .155 + (1 - Math.cos(a)) * r); g.rotate(a); g.scale(k, 1); g[pen](c, 0, 0); g.restore(); x += l; } }   // letter by letter along an arc across the shoulders
       const n = name.length; for (let i = 0; i < 26; i++) { const x = ((i * 97 + n * 31) % 100) / 100 * w, y = h * (.3 + ((i * 53 + n * 17) % 60) / 100), l = w * (.03 + (i % 4) * .015), up = i % 2 ? 1 : -1; const q = g.createLinearGradient(x, y - h * .04, x, y + h * .04); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.45, 'rgba(255,255,255,.10)'); q.addColorStop(.55, 'rgba(0,0,0,.17)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x - l, y - h * .03); g.quadraticCurveTo(x, y + up * h * .05, x + l, y - up * h * .02); g.lineTo(x + l, y + h * .03); g.quadraticCurveTo(x, y + up * h * .07, x - l, y + h * .02); g.fill(); }
       for (const u of [.25, .75]) { const q = g.createLinearGradient(w * (u - .09), 0, w * (u + .09), 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.5, 'rgba(0,0,0,.24)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(w * (u - .09), 0, w * .18, h); } f('rgba(0,0,0,.2)', 0, h * .975, w, h * .03);
     }
@@ -267,7 +267,8 @@ class Renderer {
     else if (f.view === 'stand') { const g = Math.sign(bx || 1); C.position.set(g * 22, 11.5, 45); C.lookAt(g * 42, 1, 4); }
     else if (f.view === 'ref' && this.ref) { const q = this.ref, h = q.h + .35; C.position.set(q.x + Math.cos(h) * 5.2, 1.7, q.z + Math.sin(h) * 5.2); C.lookAt(q.x, 1.6, q.z); }
     else if (f.view === 'menu') { const a = this.t * .06; C.position.set(Math.sin(a) * 40, 13, 58); C.lookAt(this.cx * .5, 3, -6); }
-    else { const z = this.cz * .86 + 1.5, k = this.close ? .8 : 1; C.position.set(this.cx, 29 * k, z + 70 * k); C.lookAt(this.cx, 0, z); }
+    else { const k = this.close ? .8 : 1, z = this.cz * .9 - 3.6 * k;   // aimed a little beyond the ball, so the far boards and crowd come into view as in the clip
+      C.position.set(this.cx, 29 * k, z + 70 * k); C.lookAt(this.cx, 0, z); }
     if (c && !f.view) { const v = this.tag ||= new THREE.Vector3(); v.set(lerp(c.ox, c.x, k), 3.0 + c.y, lerp(c.oz, c.z, k)).project(C); this.tagX = (v.x + 1) / 2; this.tagY = (1 - v.y) / 2; } this.sun.target.position.set(this.cx, 0, this.cz * .5); this.sun.position.set(this.cx - 46, 62, this.cz * .5 - 38); if (this.night) this.stars(); this.r.render(this.scene, C);
   }
 }
