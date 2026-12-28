@@ -176,7 +176,7 @@ class Match {
     if (this.charge) {
       this.charge.t += dt; const full = this.charge.k === 'shoot' ? PHYS.chargeShot : PHYS.chargePass;
       if (!inp[this.charge.k] || this.charge.t >= full) {
-        const c = this.charge, pw = clamp((c.t - .05) / (full - .05), 0, 1), cmd = { k: c.k, pw, mx: inp.mx || 0, mz: inp.mz || 0, exp: this.t + .9 }; this.charge = null;
+        const c = this.charge, pw = clamp((c.t - .05) / (full - .05), 0, 1), cmd = { k: c.k, pw, mx: inp.ax ?? inp.mx ?? 0, mz: inp.az ?? inp.mz ?? 0, exp: this.t + .9 }; this.charge = null;
         if (this.phase === 'set' && this.sp.team === 0) this.takeSet(cmd);
         else if (b.owner && b.owner.team === 0) this.startKick(b.owner, cmd);
         else if (this.attackMode()) this.buffer = cmd;
@@ -231,8 +231,11 @@ class Match {
     const lim = p === b.owner ? PHYS.withBall : 1; if (p === b.owner && !(p.gk && !p.footed) && p.st === 'run') { const dx = b.x - p.x, dz = b.z - p.z, v = hyp(p.vx, p.vz) || 1, f = Math.max(0, (dx * p.vx + dz * p.vz) / v), sx = dx - p.vx / v * f, sz = dz - p.vz / v * f; if (hyp(sx, sz) > .3) { p.vx += sx * 9 * dt; p.vz += sz * 9 * dt; } } const s = hyp(p.vx, p.vz);
     p.x += p.vx * dt * lim; p.z += p.vz * dt * lim; p.x = clamp(p.x, -HL - 3.5, HL + 3.5); p.z = clamp(p.z, -HW - 3, HW + 3);
     if (p.st === 'run' || p.st === 'kick') {
-      let want = null; if (s > 1.2) want = Math.atan2(p.vz, p.vx); else if (b.owner !== p && this.phase !== 'goal') want = Math.atan2(b.z - p.z, b.x - p.x);
-      if (want !== null && p.st === 'run') p.h += clamp(angDiff(want, p.h), -11 * dt, 11 * dt);
+      let want = null; const def = this.phase === 'play' && b.owner && b.owner.team !== p.team && !p.gk;
+      // off the ball and not running hard: keep the chest to the ball and side-step or back-pedal, defenders up to a jog, team-mates only at a walk
+      p.watch = this.phase === 'play' && b.owner !== p && !p.spr && !(this.chase[p.team] && !b.owner && this.chase[p.team].p === p) && s < (def ? 4.4 : 2.2) + (p.watch ? .6 : 0) && hyp(b.x - p.x, b.z - p.z) > 1; p.ready = !!def && p.watch && hyp(b.x - p.x, b.z - p.z) < 22;
+      if (s > 1.2 && !p.watch) want = Math.atan2(p.vz, p.vx); else if (b.owner !== p && this.phase !== 'goal') want = Math.atan2(b.z - p.z, b.x - p.x);
+      if (want !== null && p.st === 'run') { const w = p.watch ? 8 : 11; p.h += clamp(angDiff(want, p.h), -w * dt, w * dt); }
     }
     p.phase += s * dt * lerp(2.5, 1.6, clamp((s - 2) / 5.5, 0, 1));   // short steps at a jog, long ones at a sprint
     if (p.spr && s > 6) p.stam = Math.max(.25, p.stam - dt * .010 * (240 / this.halfSec)); else p.stam = Math.min(1, p.stam + dt * .004 * (240 / this.halfSec));
@@ -417,13 +420,13 @@ class Match {
     this.offs = []; if (this.phase === 'set' || this.noOff) { this.noOff = false; return; } const tm = p.team, line = this.squad(1 - tm).map(q => this.own(tm, q.x)).sort((a, c) => c - a)[1] ?? HL;
     for (const q of this.squad(tm)) if (q !== p) { const x = this.own(tm, q.x); if (x > 0 && x > line + .35 && x > this.own(tm, this.ball.x) + .2) this.offs.push(q); }
   }
-  receiver(p, dx, dz, pw, kind) {
+  receiver(p, dx, dz, pw, kind, cone = 1) {
     const a = Math.atan2(dz, dx), want = 9 + pw * 34; let best = null, bs = 1e9;
     for (const q of this.squad(p.team)) {
-      if (q === p) continue; const D = hyp(q.x - p.x, q.z - p.z); if (D < 2.5) continue; const da = Math.abs(angDiff(Math.atan2(q.z - p.z, q.x - p.x), a)); if (da > 1.25) continue;
-      let s = da * 24 + Math.abs(D - want) * (pw < .12 ? .22 : .42) + (q.gk ? 9 : 0) + this.laneRisk(p.team, p.x, p.z, q.x, q.z) * 4;
+      if (q === p) continue; const D = hyp(q.x - p.x, q.z - p.z); if (D < 2.5) continue; const da = Math.abs(angDiff(Math.atan2(q.z - p.z, q.x - p.x), a)); if (da > cone) continue;
+      let s = da * 20 + Math.max(0, da - .39) * 36 + Math.abs(D - want) * (pw < .12 ? .3 : .42) + (q.gk ? 9 : 0) + this.laneRisk(p.team, p.x, p.z, q.x, q.z) * 4;
       if (kind === 'through') s -= (this.own(p.team, q.x) - this.own(p.team, p.x)) * .25; if (s < bs) { bs = s; best = q; }
-    } return best;
+    } return best || (cone < 1.3 ? this.receiver(p, dx, dz, pw, kind, 1.3) : null);
   }
   execute(p, c) {
     const b = this.ball, tm = p.team, d = this.dir[tm]; let mx = c.mx, mz = c.mz; if (hyp(mx, mz) < .3) { mx = Math.cos(p.h); mz = Math.sin(p.h); }

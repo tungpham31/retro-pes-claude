@@ -1,5 +1,5 @@
 {
-  const VERSION = 'v12';
+  const VERSION = 'v13';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, cheerAt = 0, refT = 0, lowT = 0, low = null, lastOpp = null, hintT = 0;
   let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, night: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
@@ -10,7 +10,7 @@
   const held = {}, tap = {}, pad = {}; let padPrev = {};
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey) return; const k = KEYS[e.code];
-    if (mode === 'match' && k) { e.preventDefault(); if (!e.repeat) { held[e.code] = true; tap[k] = true; if (rep && !['u', 'd', 'l', 'r', 'sprint'].includes(k)) endReplay(); } }
+    if (mode === 'match' && k) { e.preventDefault(); if (!e.repeat) { held[e.code] = performance.now(); tap[k] = true; if (rep && !['u', 'd', 'l', 'r', 'sprint'].includes(k)) endReplay(); } }
     if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); if (e.code === 'KeyM') sound(); if (e.code === 'KeyV') picture();
     if (mode !== 'match' || paused) menuKey(e);
   });
@@ -25,10 +25,13 @@
     if (pad.start && !padPrev.start) togglePause(); if (pad.pass && !padPrev.pass) { if (rep) endReplay(); else if (mode !== 'match' || paused) { const s = [...document.querySelectorAll('.screen')].find(x => !x.hidden), a = document.activeElement; (s?.contains(a) && a.click ? a : s?.querySelector('button'))?.click(); } }
     const mv = Math.abs(pad.mx) > .6 ? Math.sign(pad.mx) : Math.abs(pad.mz) > .6 ? Math.sign(pad.mz) : 0; if (mv && !padPrev.mv && (mode !== 'match' || paused)) menuKey({ code: mv > 0 ? 'ArrowRight' : 'ArrowLeft', preventDefault() { } }); padPrev = { ...pad, mv };
   }
+  let aim = null;
   function input() {
-    const on = k => tap[k] || Object.keys(KEYS).some(c => KEYS[c] === k && held[c]); let mx = (on('r') ? 1 : 0) - (on('l') ? 1 : 0), mz = (on('d') ? 1 : 0) - (on('u') ? 1 : 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+    const at = k => { let t = tap[k] ? 1 : 0; for (const c in KEYS) if (KEYS[c] === k && held[c]) t = Math.max(t, held[c]); return t; }, on = k => at(k) > 0, axis = (a, b) => Math.sign(at(a) - at(b)); let mx = axis('r', 'l'), mz = axis('d', 'u');   // both arrows of a pair down: the newer one counts const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     const o = { mx: mx || clamp(pad.mx || 0, -1, 1), mz: mz || clamp(pad.mz || 0, -1, 1) }; if (low) { const c = Math.cos(low.a), s = Math.sin(low.a), X = o.mx, Y = o.mz; o.mx = -s * X - c * Y; o.mz = c * X - s * Y; } // behind the taker, up means forwards
-    for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint', 'close']) o[k] = !!(on(k) || pad[k]); for (const k in tap) delete tap[k]; return o;
+    for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint', 'close']) o[k] = !!(on(k) || pad[k]); for (const k in tap) delete tap[k];
+    // fingers never leave two arrows at the same instant: a kick still goes the way they pointed a moment ago
+    const now = performance.now(), n = (o.mx ? 1 : 0) + (o.mz ? 1 : 0); if (n && (!aim || n >= aim.n || now - aim.t > 110 || o.mx * aim.mx + o.mz * aim.mz < .5)) aim = { mx: o.mx, mz: o.mz, n, t: now }; if (aim && now - aim.t < 160 && !low) { o.ax = aim.mx; o.az = aim.mz; } return o;
   }
 
   // ---------- screens ----------
@@ -76,7 +79,7 @@
   }
 
   // ---------- replay ----------
-  const PF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'h', 'phase', 'st', 'stT', 'stD', 'side', 'jump', 'vx', 'vz', 'wx', 'wz', 'off', 'id', 'lean', 'side', 'press', 'trap', 'kk', 'kpow'], BF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'vx', 'vz'];
+  const PF = ['watch', 'ready', 'ox', 'oy', 'oz', 'x', 'y', 'z', 'h', 'phase', 'st', 'stT', 'stD', 'side', 'jump', 'vx', 'vz', 'wx', 'wz', 'off', 'id', 'lean', 'side', 'press', 'trap', 'kk', 'kpow'], BF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'vx', 'vz'];
   const grab = (o, f) => { const r = {}; for (const k of f) r[k] = o[k]; return r; }, holder = () => { const o = M.ball.owner; if (o && o.gk && !o.footed) return M.players.indexOf(o); return -1; };
   const record = () => { rec.push({ players: M.players.map(p => grab(p, PF)), ball: grab(M.ball, BF), holder: holder(), goal: M.phase === 'goal' }); if (rec.length > 620) rec.shift(); };
   const chrome = on => { for (const i of ['tag', 'hint', 'radar', 'me', 'op']) $(i).hidden = !on; };

@@ -178,3 +178,18 @@ Gaps for v13:
 1. Put v9 to v12 beside the clips: looks, turning, leaning, goal sequence, a night match (needs the owner's Mac online).
 2. Crosses. Likely cause to check: attackers reach the box later than defenders now that the winger is slowed by leaning.
 3. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.
+
+## v13 (27 Dec 2026), copy in golden-hour-football-v13/
+Not put beside the clips: the owner's Mac was offline.
+Looks: shoulders were 64 cm across and the head a sixth of the height. Bodies are now slimmer, heads smaller, faces less startled.
+Movement: anyone off the ball and not running hard keeps their chest to the ball and side-steps or back-pedals, defenders in a low ready
+stance; heads follow the ball; standing players shift their weight or put hands on hips.
+Keyboard: a kick keeps the diagonal when one arrow is let go up to 0.16 s early; with two opposite arrows down the newer one counts.
+Passes leave the pointed line by more than 30 degrees in 18% of cases (20% before): only a small gain.
+Checks: goals 2.4 and shots 13.8 a match (48), throw-ins 5.4, scripted player 7/3/0, 4/2/4, 1/0/9, corners 109 and crosses 67 of 240 led to a
+shot (crosses unchanged), turning alone 0 of 60 balls lost, no page errors, 47 draw calls.
+Gaps for v14:
+1. Put v9 to v13 beside the clips (needs the owner's Mac online).
+2. Crosses still weak: check whether attackers arrive later than defenders.
+3. Shoulder seam shows in close-ups; shirts hang stiffly.
+4. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.
