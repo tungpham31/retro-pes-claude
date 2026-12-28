@@ -1,0 +1,12 @@
+// Every club and player here is invented.
+const TEAMS = [
+  { name: 'Port Merrow', code: 'PMR', rating: .78, style: 'halves', c1: '#e4442c', c2: '#fff1d0', shorts: '#5a1430', num: '#2b1238', players: ['Oakhollow', 'Tarnbrook', 'Dunwhistle', 'Pellamore', 'Fennick', 'Quillan', 'Harrowby', 'Brindlecott', 'Sallowfield', 'Marrakin', 'Jessamund'] },
+  { name: 'Ondara Club', code: 'OND', rating: .84, style: 'sash', c1: '#fff7e6', c2: '#159a8c', shorts: '#fff7e6', num: '#159a8c', players: ['Ibarrondo', 'Velazcor', 'Tomasquez', 'Andrualde', 'Costaluz', 'Rivanera', 'Ondarez', 'Belmontru', 'Zurriagal', 'Caldemar', 'Pintoreza'] },
+  { name: 'Kestrel Vale', code: 'KES', rating: .72, style: 'hoops', c1: '#f2a71b', c2: '#4a2511', shorts: '#4a2511', num: '#fff1d0', players: ['Wetherlam', 'Askrigham', 'Thornabee', 'Crakehill', 'Muskwell', 'Lintzford', 'Yarrowgate', 'Pocklin', 'Skelderby', 'Hawkrane', 'Ravensett'] },
+  { name: 'Santo Luar', code: 'SLU', rating: .88, style: 'pin', c1: '#6b2fa0', c2: '#ffd66b', shorts: '#ffd66b', num: '#ffd66b', players: ['Aldivano', 'Mirandeu', 'Joselhao', 'Tucumar', 'Bento Luz', 'Farolim', 'Nequinho', 'Serapio Vo', 'Lumiar', 'Zelandro', 'Caetinga'] },
+  { name: 'Brackenholm', code: 'BKH', rating: .75, style: 'stripes', c1: '#2d7f4f', c2: '#e9f5dc', shorts: '#17402a', num: '#17402a', players: ['Akselvik', 'Tornqvard', 'Brennmark', 'Lindhollen', 'Skarsgrav', 'Fjellner', 'Osterlo', 'Haugbekk', 'Mykelsund', 'Vintermo', 'Nordhelle'] },
+  { name: 'Lanterna Nove', code: 'LAN', rating: .82, style: 'band', c1: '#1f2f6b', c2: '#ff8f5a', shorts: '#1f2f6b', num: '#fff1d0', players: ['Bellacorda', 'Marchettoni', 'Farnesucci', 'Tremolanti', 'Dagostrana', 'Vescarini', 'Pontiglio', 'Loretanzi', 'Sartorvo', 'Grimaldessa', 'Falconetto'] },
+  { name: 'Hallowick Town', code: 'HAL', rating: .68, style: 'sleeves', c1: '#7fc4e8', c2: '#8c1f3f', shorts: '#8c1f3f', num: '#5a1430', players: ['Dimsworth', 'Coppergate', 'Ludbrooke', 'Trevanny', 'Mossop-Hale', 'Gillingrew', 'Penhalwyn', 'Stavercombe', 'Ottershaw', 'Blenkiron', 'Tuppence'] },
+  { name: 'Dynamo Vostrel', code: 'VOS', rating: .80, style: 'chevron', c1: '#2b2b33', c2: '#e8e04a', shorts: '#2b2b33', num: '#e8e04a', players: ['Zhdanovar', 'Koralenko', 'Petrushkin', 'Milovarov', 'Drazhenik', 'Stanimirsk', 'Volchenar', 'Iskranov', 'Balandyuk', 'Rostelev', 'Yurganin'] }
+];
+if (typeof module !== 'undefined') module.exports = { TEAMS };
