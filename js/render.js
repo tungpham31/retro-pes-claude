@@ -161,12 +161,18 @@ class Renderer {
   }
   drop(m) { this.scene.remove(m.root); m.mesh.material.map.dispose(); m.mesh.material.dispose(); m.mesh.skeleton.dispose(); }
   swap(p) { this.drop(this.men[p.id]); this.men[p.id] = this.man(p.team, p.i, p.num, p.name); }   // a substitute has his own face, name and number
+  // the running cycle of one leg, thigh and knee in eighths of a stride: folded under him, driving forward, reaching, landing, standing on it, pushing, off the toes, shin lifting level behind
+  leg(q, run) {
+    const J = [-.12, -.42, -.46, -.3, -.02, .2, .32, .16], S = [-.42, -.84, -.86, -.5, -.08, .26, .46, .2], j = [1.0, .8, .42, .3, .46, .36, .34, .78], k = [1.72, 1.4, .8, .42, .6, .46, .5, 1.38], u = ((q / (Math.PI * 2)) % 1 + 1) % 1 * 8, i = u | 0, f = u - i;
+    const c = (T, a) => { const p0 = T[(i + 7) % 8], p1 = T[i], p2 = T[(i + 1) % 8], p3 = T[(i + 2) % 8]; return p1 + .5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0))); };
+    return [lerp(c(J), c(S), run), lerp(c(j), c(k), run)];
+  }
   pose(m, p, holding, t) {
     const s = hyp(p.vx, p.vz), a = clamp(s / 7.5, 0, 1), sn = Math.sin(p.phase), cs = Math.cos(p.phase), R = m.root.rotation, q = p.stD ? clamp(p.stT / p.stD, 0, 1) : 0;
     const run = clamp((s - 4.6) / 2.6, 0, 1), amp = clamp(s / 4.5, 0, 1) * lerp(.5, .84, run) * m.gait[0];   // run: 0 = jog, 1 = sprint
     const dt = clamp(t - (m.pt ?? t), 0, .1), ease = (k, v, r = 7) => m[k] = lerp(m[k] ?? v, v, 1 - Math.exp(-r * dt)); m.pt = t;
     const dir = p.watch && s > .4 ? Math.atan2(p.vz, p.vx) - p.h : 0, fw = ease('fw', Math.cos(dir), 12), sd = ease('sd', Math.abs(Math.sin(dir)), 12);   // which way the feet go compared with the chest
-    let lL = -sn * amp * fw - run * .22 * (1 + sn), lR = sn * amp * fw - run * .22 * (1 - sn), fold = q => Math.max(0, Math.cos(q - .35 * run)) ** 1.2 * amp * lerp(1.6, 2.35, run) + .14, kL = fold(p.phase), kR = fold(p.phase + Math.PI), aL = sn * a * lerp(.5, 1.15, run), aR = -sn * a * lerp(.5, 1.15, run), fL = -.3 - a * lerp(.8, 1.3, run), fR = fL, zL = lerp(.2, .3, run), zR = -zL, sp = a * lerp(.08, .34, run), hy = .925 + Math.abs(cs) * a * lerp(.03, .065, run) - run * .02, rx = 0, rz = 0, hd = 0, tw = -sn * a * lerp(.1, .24, run), wide = 0;
+    const go = clamp(s / 3.4, 0, 1), G = m.gait[0], [hL, nL] = this.leg(p.phase, run), [hR, nR] = this.leg(p.phase + Math.PI, run), low = (h, n) => .44 * Math.cos(h) + .49 * Math.cos(h - n); let lL = hL * go * G * fw, lR = hR * go * G * fw, kL = lerp(.12, nL, go), kR = lerp(.12, nR, go), aL = sn * a * lerp(.62, .95, run) + run * .12, aR = -sn * a * lerp(.62, .95, run) + run * .12, fL = -.34 - a * lerp(.75, .62, run) + sn * a * .3, fR = -.34 - a * lerp(.75, .62, run) - sn * a * .3, zL = lerp(.2 + a * .22, .56, run) + a * .08, zR = -zL, sp = a * lerp(.3, .46, run), hy = lerp(.925, Math.max(low(lL, kL), low(lR, kR)) + sn * sn * lerp(.01, .012, run), go), rx = 0, rz = 0, hd = 0, tw = -sn * a * lerp(.12, .3, run), wide = 0;
     kL = lerp(kL, .3, sd * .6); kR = lerp(kR, .3, sd * .6); const open = sd * amp * (.1 + .32 * (.5 + .5 * Math.sin(p.phase * 2)));   // side-steps: feet apart, feet together
     const idle = ease('idle', a < .1 && p.st === 'run' ? 1 : 0), ready = ease('ready', p.ready ? 1 : 0, 5); let bend = 0;
     if (idle > .01) { // standing: breathing, the weight moving from one leg to the other, hands on hips for some
@@ -175,7 +181,7 @@ class Renderer {
       aL = g(aL, lerp(-.08, .32, hip)); aR = g(aR, lerp(.02, .32, hip)); zL = g(zL, lerp(.17, .8, hip)); zR = -zL; fL = fR = g(fL, lerp(-.28, -.75, hip)); bend = hip * e * 1.75;
     }
     if (ready > .01) { const g = (v, w) => lerp(v, w, ready * .8), k = 1 - amp * .5; kL = g(kL, kL + .34 * k); kR = g(kR, kR + .34 * k); lL -= .24 * k * ready; lR -= .24 * k * ready; hy -= .045 * ready; sp = g(sp, .24); aL = g(aL, -.12 - aL * .3); aR = g(aR, -.12 - aR * .3); zL = g(zL, .36); zR = -zL; fL = fR = g(fL, -.95); }
-    { const G = m.gait, e = a * (1 - ready); aL *= lerp(1, G[1], e); aR *= lerp(1, G[1], e); fL += G[2] * e; fR += G[2] * e; zL += G[3] * e; zR -= G[3] * e; sp += G[4] * run; kL *= lerp(1, G[5], run); kR *= lerp(1, G[5], run); hy += Math.abs(cs) * G[6] * e; tw *= lerp(1, G[7], e); rz += cs * G[8] * e; hd += G[4] * -.4 * run; }   // everybody runs in their own way
+    { const G = m.gait, e = a * (1 - ready); aL *= lerp(1, G[1], e); aR *= lerp(1, G[1], e); fL += G[2] * e; fR += G[2] * e; zL += G[3] * e; zR -= G[3] * e; sp += G[4] * run; kL *= lerp(1, G[5], run); kR *= lerp(1, G[5], run); tw *= lerp(1, G[7], e); rz += cs * G[8] * e; hd += G[4] * -.4 * run; }   // everybody runs in their own way
     const st = p.st;
     if (st === 'kick') { // a side-foot pass is short and turned out, a long ball leans back, a shot swings through the whole body
       const K = p.kk === 'shoot' ? [1.15, -1.45, .26, .5] : p.kk === 'loft' ? [.95, -1.3, -.16, .3] : [.5, -.7, .16, .2], c = p.kk === 'shoot' ? .45 : .35, f = q < c ? q / c : 1, k = q < c ? 0 : (q - c) / (1 - c), e = Math.min(1, k * 2.4), end = k > .55 ? 1 - (k - .55) * 1.5 : 1;
@@ -218,7 +224,7 @@ class Renderer {
     }
     if (holding && (st === 'run' || st === 'getup')) { aL = aR = -.95; fL = fR = -.75; zL = -.22; zR = .22; }
     // a change of action is blended over a tenth of a second, so nothing snaps
-    const J = [rx, rz, hy, tw, sp, -tw * 2, hd - sp * .6, lL, .03 + Math.max(0, wide) + open + ready * .1, lR, -.03 + Math.min(0, wide) - open - ready * .1, kL, kR, aL, zL, aR, zR, fL, fR]; if (m.st !== st) { m.from = m.J && m.J.slice(); m.t0 = t; m.st = st; } const w = m.from ? (t - m.t0) / .1 : 1; if (w >= 1 || w < 0) m.from = null; else for (let i = 0; i < J.length; i++) J[i] = lerp(m.from[i], J[i], w); m.J = J;
+    const J = [rx, rz, hy, tw, sp, -tw * 2, hd - sp * .6, lL, .055 + Math.max(0, wide) + open + ready * .1, lR, -.055 + Math.min(0, wide) - open - ready * .1, kL, kR, aL, zL, aR, zR, fL, fR]; if (m.st !== st) { m.from = m.J && m.J.slice(); m.t0 = t; m.st = st; } const w = m.from ? (t - m.t0) / .1 : 1; if (w >= 1 || w < 0) m.from = null; else for (let i = 0; i < J.length; i++) J[i] = lerp(m.from[i], J[i], w); m.J = J;
     R.set(J[0], Math.PI / 2 - p.h, J[1]); m.hips.position.y = J[2]; m.hips.rotation.y = J[3]; m.spine.rotation.set(J[4], J[5], 0); m.head.rotation.x = J[6]; m.head.rotation.y = ease('look', st === 'run' && p.eye !== undefined ? clamp(Math.atan2(Math.sin(p.h - p.eye), Math.cos(p.h - p.eye)), -1.15, 1.15) : 0, 6) - J[3] - J[5]; const apart = idle * (1 - ready) * .085; m.lL.rotation.set(J[7], 0, J[8] + apart); m.lR.rotation.set(J[9], 0, J[10] - apart); m.kL.rotation.x = J[11]; m.kR.rotation.x = J[12]; m.aL.rotation.set(J[13], 0, J[14]); m.aR.rotation.set(J[15], 0, J[16]); const br = p.phase * 2, air = Math.min(1, s / 7.5), tl = ease('tail', clamp(-sp * .75 + air * .16, -.5, .5), 9);   // the shirt tail lags behind the body and jumps with every stride
     m.hem.rotation.set(tl + Math.sin(br + .8) * .09 * air, 0, ease('swing', clamp(rz * .8 + tw * .5, -.3, .3), 8) + Math.sin(p.phase + .6) * .07 * air); m.hem.scale.set(1 + .05 * air, 1 + Math.max(0, Math.sin(br)) * -.16 * air, 1 + .1 * air); m.fL.rotation.set(J[17], 0, -bend); m.fR.rotation.set(J[18], 0, bend);
   }

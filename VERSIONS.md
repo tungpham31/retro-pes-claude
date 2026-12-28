@@ -326,3 +326,12 @@ Free kicks: taker waits with hands on hips, wall holds hands in front and jumps 
 Compared with the clip (12:53 free kick, 3:38 to 3:46 open play): wall, taker, grass and player size are close by eye. No new measurements.
 Checks: full match, team screen, replay, night, keys, set pieces, online basic, goals and strip: no page errors. Turning alone 0 of 60 lost on every line shown. 62 draw calls, 141,000 triangles (v23 about 131,000).
 Next: running stride and arm swing against the clip, corner shots (physics gap from v24), sprint lead.
+
+## v26 (28 Dec 2026), copy in golden-hour-football-v26/
+Running. Changed: render.js, main.js (version). Drawing only: sim.js, physics.js, net.js and body.js are the same as v25.
+Compared with the clip frame by frame (14:21 to 14:24, highlights with runners from the side and behind). v25 marched: upright body, straight leg kicked out in front.
+Now each leg follows a cycle of eight thigh and knee positions, one set for a jog and one for a sprint: lands on a bent knee, shin lifts level behind him. Body leans further, arms held out from the body, feet a little further apart, hips set so the standing foot meets the grass.
+Speed of the steps is unchanged. stride.js draws one stride from the side and behind.
+Corners looked at: 87 of 240 lead to a shot in v24 (36%). No change made.
+Checks: full match, team screen, replay, night, set pieces, online goals and strip: no page errors. 62 draw calls.
+Next: feet have no ankle joint, so the toe dips at landing; loose shorts; the wall's jump does not block; sprint lead.
