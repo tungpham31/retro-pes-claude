@@ -22,7 +22,7 @@ class Renderer {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.retro = true;
     const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog(0xe8a87c, 130, 420);
     this.cam = new THREE.PerspectiveCamera(24, 16 / 9, 1, 900); this.look = new THREE.Vector3(0, 0, 0); this.cx = 0; this.cz = 0;
-    s.add(new THREE.HemisphereLight(0xffe3c8, 0x4f6b45, .72)); const sun = this.sun = new THREE.DirectionalLight(0xffdfae, .78); sun.castShadow = true;
+    s.add(new THREE.HemisphereLight(0xfff0de, 0x53684a, .74)); const sun = this.sun = new THREE.DirectionalLight(0xffecd0, .72); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 40, bottom: -40, near: 10, far: 200 }); sun.shadow.bias = -.0012; s.add(sun, sun.target);
     this.mats = {}; this.men = []; this.t = 0; this.excite = 0;
     this.sky(); this.pitch(); this.ground(); this.goals(); this.ballMesh(); this.marker(); this.resize();
@@ -42,13 +42,16 @@ class Renderer {
   }
   pitch() {
     const S = 20, W = 125, H = 88, t = this.tex(W * S, H * S, (g, w, h) => {
-      for (let i = 0; i < 25; i++) { g.fillStyle = i % 2 ? '#5f9a3c' : '#6fab45'; g.fillRect(i * w / 25, 0, w / 25 + 1, h); }
+      for (let i = 0; i < 25; i++) { g.fillStyle = i % 2 ? '#5c7a3c' : '#6f9049'; g.fillRect(i * w / 25, 0, w / 25 + 1, h); }
+      for (let i = 0; i < 18; i += 2) { g.fillStyle = 'rgba(28,48,18,.16)'; g.fillRect(0, i * h / 18, w, h / 18); }
       for (let i = 0; i < 60000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(30,70,20,.12)' : 'rgba(205,225,120,.10)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 4); }
       const cx = w / 2, cy = h / 2, wear = (x, y, r, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * 7, q = Math.random() * r; g.fillStyle = 'rgba(160,130,75,.10)'; g.fillRect(cx + x * S + Math.cos(a) * q * S, cy + y * S + Math.sin(a) * q * S, 8, 5); } }; wear(51, 0, 5, 1500); wear(-51, 0, 5, 1500); wear(0, 0, 4, 500);
       g.strokeStyle = 'rgba(255,252,238,.93)'; g.lineWidth = .17 * S; const R = (x, y, a, b) => g.strokeRect(cx + x * S, cy + y * S, a * S, b * S), A = (x, y, r, a, b) => { g.beginPath(); g.arc(cx + x * S, cy + y * S, r * S, a, b); g.stroke(); };
       R(-HL, -HW, HL * 2, HW * 2); g.beginPath(); g.moveTo(cx, cy - HW * S); g.lineTo(cx, cy + HW * S); g.stroke(); A(0, 0, 9.15, 0, 7); g.fillStyle = '#fffcee';
       for (const s of [-1, 1]) { R(s < 0 ? -HL : HL - 16.5, -20.15, 16.5, 40.3); R(s < 0 ? -HL : HL - 5.5, -9.15, 5.5, 18.3); const a = Math.acos(5.5 / 9.15); A(s * (HL - 11), 0, 9.15, s < 0 ? -a : Math.PI - a, s < 0 ? a : Math.PI + a); g.beginPath(); g.arc(cx + s * (HL - 11) * S, cy, 5, 0, 7); g.fill(); for (const q of [-1, 1]) { const a = s > 0 ? (q > 0 ? 2 : 1) : (q > 0 ? 3 : 0); A(s * HL, q * HW, 1, a * Math.PI / 2, (a + 1) * Math.PI / 2); } }
       g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
+      // shadow of the near stand's roof and its trusses, lying across the near side
+      g.fillStyle = 'rgba(16,26,14,.36)'; g.strokeStyle = 'rgba(16,26,14,.36)'; const y0 = cy + 25 * S, y1 = cy + 15 * S; g.fillRect(0, y0, w, h - y0); g.lineWidth = .55 * S; g.beginPath(); g.moveTo(0, y1); g.lineTo(w, y1); g.stroke(); g.lineWidth = .4 * S; g.beginPath(); for (let x = 0, k = 0; x <= w + 200; x += 6 * S, k++) g[k ? 'lineTo' : 'moveTo'](x, k % 2 ? y1 : y0); g.stroke();
     });
     const m = this.mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: t })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
     const o = this.mesh(new THREE.PlaneGeometry(700, 600), this.mat(0x7d4a48), 0, -.06, 0); o.rotation.x = -Math.PI / 2; o.receiveShadow = true;
@@ -103,7 +106,7 @@ class Renderer {
       const T = i ? T0 : gkc[tm], id = tm * 11 + i, R = n => { const x = Math.sin(id * 91.7 + n * 37.3 + T0.code.charCodeAt(0)) * 9999; return x - Math.floor(x); }, skin = this.mat(skins[R(1) * 5 | 0]), hair = this.mat(hairs[R(2) * 5 | 0]);
       const kit = new THREE.MeshLambertMaterial({ map: this.tex(256, 128, (g, w, h) => Kits.paint(g, w, h, T, NUMS[i])) }), sl = this.mat(['sleeves', 'halves'].includes(T.style) ? T.c2 : T.c1), sh = this.mat(T.shorts), so = this.mat(T.c1 === T.shorts ? T.c2 : T.c1), boot = this.mat(['#1a1418', '#fff1d0', '#e4442c'][R(4) * 3 | 0]);
       const root = new THREE.Group(); root.rotation.order = 'YXZ'; const hips = new THREE.Group(); hips.position.y = .93; root.add(hips); const spine = new THREE.Group(); hips.add(spine); const add = (g, m, x, y, z, p, c = true) => { const k = this.mesh(g, m, x, y, z, p); k.castShadow = c; return k; };
-      const to = add(G.torso, kit, 0, .33, 0, spine); to.scale.z = .66; add(G.pelvis, sh, 0, .02, 0, hips, false); add(G.neck, skin, 0, .65, 0, spine, false); const head = new THREE.Group(); head.position.y = .8; spine.add(head); add(G.head, skin, 0, 0, 0, head).scale.set(.92, 1.08, 1);
+      const to = add(G.torso, kit, 0, .33, 0, spine); to.scale.z = .66; add(G.pelvis, sh, 0, .02, 0, hips, false); add(G.neck, skin, 0, .65, 0, spine, false); const head = new THREE.Group(); head.position.y = .8; spine.add(head); head.scale.setScalar(.84); add(G.head, skin, 0, 0, 0, head).scale.set(.92, 1.08, 1);
       const hs = R(3); if (hs > .12) { const h = add(hs > .75 ? G.mop : G.hair, hair, 0, .02, -.018, head, false); h.rotation.x = -.3; if (hs > .62 && hs < .75) add(G.bun, hair, 0, .06, -.17, head, false); } for (const x of [-.05, .05]) add(this.eye ||= new THREE.BoxGeometry(.028, .028, .02), this.mat(0x1d1416), x, .02, .135, head, false);
       const limb = x => { const a = new THREE.Group(); a.position.set(x * .265, .55, 0); spine.add(a); add(G.sleeve, sl, 0, -.08, 0, a, false); add(G.arm, i ? skin : sl, 0, -.23, 0, a); const f = new THREE.Group(); f.position.y = -.3; a.add(f); add(G.fore, i ? skin : sl, 0, -.13, 0, f); add(G.hand, i ? skin : this.mat(0xfff1d0), 0, -.29, 0, f, false).scale.setScalar(i ? 1 : 1.5); return [a, f]; };
       const leg = x => { const a = new THREE.Group(); a.position.set(x * .1, 0, 0); hips.add(a); add(G.thighS, sh, 0, -.13, 0, a); add(G.thigh, skin, 0, -.35, 0, a, false); const f = new THREE.Group(); f.position.y = -.44; a.add(f); add(G.sock, so, 0, -.2, 0, f); add(G.foot, boot, 0, -.44, .06, f, false); return [a, f]; };
@@ -125,10 +128,11 @@ class Renderer {
     else if (st === 'throw') { aL = aR = lerp(-3.1, -1, Math.min(1, q * 2)); fL = fR = -.3; zL = -.1; zR = .1; sp = .3; lL = -.4; lR = .3; }
     else if (st === 'cheer') { const b = Math.abs(Math.sin(t * 7 + p.id)); hy += b * .22; aL = aR = -2.6 - b * .4; zL = .35; zR = -.35; kL = kR = .2 + (1 - b) * .4; lL = lR = -.2 * (1 - b); }
     else if (st === 'stumble') { sp = .5; aL = -1.1; aR = -.6; zL = .9; zR = -1; kL = .7; }
+    if (st === 'run' && s > 3 && p.wx !== undefined) { const c = (p.vx * p.wz - p.vz * p.wx) / s; rz = clamp(c * .055, -.34, .34); hy -= Math.abs(rz) * .22; if (Math.abs(rz) > .18) { zL += .4; zR -= .4; } } // lean into a turn
     if (holding && (st === 'run' || st === 'getup')) { aL = aR = -.95; fL = fR = -.75; zL = -.22; zR = .22; }
     R.set(rx, Math.PI / 2 - p.h, rz); m.hips.position.y = hy; m.hips.rotation.y = tw; m.spine.rotation.set(sp, -tw * 2, 0); m.head.rotation.x = hd - sp * .6; m.lL.rotation.x = lL; m.lR.rotation.x = lR; m.kL.rotation.x = kL; m.kR.rotation.x = kR; m.aL.rotation.set(aL, 0, zL); m.aR.rotation.set(aR, 0, zR); m.fL.rotation.x = fL; m.fR.rotation.x = fR;
   }
-  resize() { const w = innerWidth, h = innerHeight, k = this.retro ? Math.min(1, 540 / h) : Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(1); this.r.setSize(Math.round(w * k), Math.round(h * k), false); this.cam.aspect = w / h; this.cam.fov = w / h < 1.5 ? 28 : 24; this.cam.updateProjectionMatrix(); }
+  resize() { const w = innerWidth, h = innerHeight, k = this.retro ? Math.min(1, 540 / h) : Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(1); this.r.setSize(Math.round(w * k), Math.round(h * k), false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   snapCam(x, z) { this.cx = x; this.cz = z; }
   // f = { players, ball, ctrl, set, k (blend between the last two sim steps), view }
   draw(f, dt) {
@@ -139,10 +143,10 @@ class Renderer {
     const s = f.set; this.aim.visible = !!s; if (s) { this.aim.position.set(s.x + Math.cos(s.a) * 2.2, .08, s.z + Math.sin(s.a) * 2.2); this.aim.rotation.y = Math.PI / 2 - s.a; }
     for (const g of this.flags) g.rotation.y = Math.sin(this.t * 5 + g.position.x) * .35; const beat = 1 + this.excite * 7; for (const q of this.crowdMats) q.m.map = q.tx[Math.sin(this.t * beat + q.o) > (this.excite > .3 ? 0 : .8) ? 1 : 0];
     for (const n of this.nets) { const u = n.userData; if (u.k > .01) { u.k *= Math.exp(-2.2 * dt); const a = n.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const z = -a.array[i * 3], d = z - u.z; a.array[i * 3 + 2] = u.s * .8 * u.k * Math.exp(-d * d * .6) * Math.cos(this.t * 14) ** 2; } a.needsUpdate = true; } }
-    const C = this.cam, e = 1 - Math.exp(-3.2 * dt), tx = clamp(bx + clamp(b.vx * .28, -5, 5), -39, 39), tz = clamp(bz, -30, 30) * (f.wide ? .3 : 1); this.cx = lerp(this.cx, tx, e); this.cz = lerp(this.cz, tz, e);
+    const C = this.cam, fov = (f.view ? 24 : 14) * (C.aspect < 1.5 ? 1.2 : 1); if (C.fov !== fov) { C.fov = fov; C.updateProjectionMatrix(); } const e = 1 - Math.exp(-3.2 * dt), tx = clamp(bx + clamp(b.vx * .28, -5, 5), -39, 39), tz = clamp(bz, -30, 30) * (f.wide ? .3 : 1); this.cx = lerp(this.cx, tx, e); this.cz = lerp(this.cz, tz, e);
     if (f.view === 'replay') { const g = Math.sign(f.gx || 1); C.position.set(g * 34 , 5.5, 27); C.lookAt(lerp(bx, g * 47, .35), 1, bz * .7); }
     else if (f.view === 'menu') { const a = this.t * .06; C.position.set(Math.sin(a) * 40, 13, 58); C.lookAt(this.cx * .5, 3, -6); }
-    else { const z = this.cz * .84 + 2.5, k = this.close ? .8 : 1; C.position.set(this.cx, 23.5 * k, z + 53.5 * k); C.lookAt(this.cx, 0, z); }
-    this.sun.target.position.set(this.cx, 0, this.cz * .5); this.sun.position.set(this.cx - 46, 62, this.cz * .5 - 38); this.r.render(this.scene, C);
+    else { const z = this.cz * .86 + 1.5, k = this.close ? .8 : 1; C.position.set(this.cx, 29 * k, z + 70 * k); C.lookAt(this.cx, 0, z); }
+    if (c && !f.view) { const v = this.tag ||= new THREE.Vector3(); v.set(lerp(c.ox, c.x, k), 3.0 + c.y, lerp(c.oz, c.z, k)).project(C); this.tagX = (v.x + 1) / 2; this.tagY = (1 - v.y) / 2; } this.sun.target.position.set(this.cx, 0, this.cz * .5); this.sun.position.set(this.cx - 46, 62, this.cz * .5 - 38); this.r.render(this.scene, C);
   }
 }

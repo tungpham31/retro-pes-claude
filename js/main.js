@@ -1,5 +1,5 @@
 {
-  const VERSION = 'v2';
+  const VERSION = 'v3';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, lastOpp = null, hintT = 0;
   let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
@@ -54,7 +54,7 @@
     teams = [TEAMS[opt.a], Kits.away(TEAMS[opt.a], TEAMS[opt.b])]; M = new Match({ teams, human: true, halfMin: LEN[opt.len], level: opt.lev }); R.setTeams(teams); R.snapCam(0, 0); mode = 'match'; paused = false; rec = []; rep = null; acc = 0; lastOpp = null; hintT = 0; for (const k in tap) delete tap[k];
     teams.forEach((T, i) => { $('n' + i).textContent = T.code; $('k' + i).style.background = T.c1; }); show(''); snd.music(false); snd.setCrowd(.35); snd.whistle(1); banner(`${teams[0].name} v ${teams[1].name}`, 3);
   }
-  function toMenu(id) { mode = id; paused = false; rep = null; $('goal').hidden = $('banner').hidden = true; demo(); if (id === 'pick') drawPick(); show(id); snd.setCrowd(.1); snd.music(true); }
+  function toMenu(id) { mode = id; paused = false; rep = null; chrome(true); $('goal').hidden = $('banner').hidden = true; demo(); if (id === 'pick') drawPick(); show(id); snd.setCrowd(.1); snd.music(true); }
   const banner = (s, t = 1.6) => { $('banner').textContent = s; $('banner').hidden = false; bannerT = t; };
   const SET = { throwin: 'Throw-in', corner: 'Corner', goalkick: 'Goal kick', freekick: 'Free kick', penalty: 'Penalty' };
   function events() {
@@ -75,11 +75,12 @@
   }
 
   // ---------- replay ----------
-  const PF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'h', 'phase', 'st', 'stT', 'stD', 'side', 'vx', 'vz', 'off', 'id'], BF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'vx', 'vz'];
+  const PF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'h', 'phase', 'st', 'stT', 'stD', 'side', 'vx', 'vz', 'wx', 'wz', 'off', 'id'], BF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'vx', 'vz'];
   const grab = (o, f) => { const r = {}; for (const k of f) r[k] = o[k]; return r; }, holder = () => { const o = M.ball.owner; if (o && o.gk && !o.footed) return M.players.indexOf(o); return -1; };
   const record = () => { rec.push({ players: M.players.map(p => grab(p, PF)), ball: grab(M.ball, BF), holder: holder(), goal: M.phase === 'goal' }); if (rec.length > 620) rec.shift(); };
-  function beginReplay() { repAt = 0; const g = rec.findIndex(f => f.goal); if (g < 60) return; $('goal').hidden = true; rep = { f: rec.slice(Math.max(0, g - 260), g + 70), i: 0, gx: M.goalX }; banner('Replay. S to skip', 99); R.snapCam(rep.f[0].ball.x, 0); }
-  function endReplay() { rep = null; rec = []; $('banner').hidden = true; M.wait = Math.min(M.wait, .1); }
+  const chrome = on => { for (const i of ['tag', 'hint', 'radar', 'me', 'op']) $(i).hidden = !on; };
+  function beginReplay() { repAt = 0; const g = rec.findIndex(f => f.goal); if (g < 60) return; $('goal').hidden = true; rep = { f: rec.slice(Math.max(0, g - 260), g + 70), i: 0, gx: M.goalX }; banner('Replay. S to skip', 99); chrome(false); R.snapCam(rep.f[0].ball.x, 0); }
+  function endReplay() { chrome(true); rep = null; rec = []; $('banner').hidden = true; M.wait = Math.min(M.wait, .1); }
 
   // ---------- heads-up display ----------
   const rad = $('radar').getContext('2d');
@@ -89,11 +90,11 @@
     g.fillStyle = '#fff'; g.beginPath(); g.arc(X(M.ball.x), Z(M.ball.z), 6, 0, 7); g.fill();
   }
   const plate = (id, p) => { const e = $(id); if (e.dataset.p === String(p.id)) return; e.dataset.p = p.id; e.querySelector('b').textContent = p.num; e.querySelector('span').textContent = p.name; e.querySelector('small').textContent = p.role; };
-  const HELP = [['S', 'pass'], ['W', 'through ball'], ['D', 'cross, long ball'], ['A', 'shoot (hold)'], ['Space', 'sprint'], ['E', 'close control']], HELPD = [['S', 'close down'], ['D', 'slide tackle'], ['A', 'team-mate press'], ['W', 'keeper out'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['D', 'long throw']], penalty: [['Up / Down', 'pick a corner'], ['A', 'hold, then let go']] };
+  const HELP = [['S', 'pass'], ['W', 'through ball'], ['D', 'cross, long ball'], ['A', 'shoot (hold)'], ['Space', 'sprint'], ['E', 'close control']], HELPD = [['S', 'close down'], ['D', 'slide tackle'], ['A', 'team-mate press'], ['W', 'keeper out'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { freekick: [['Up / Down', 'pick a corner'], ['A', 'shoot (hold)'], ['Back + A', 'curl it'], ['S', 'short pass'], ['D', 'cross']], throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['D', 'long throw']], penalty: [['Up / Down', 'pick a corner'], ['A', 'hold, then let go']] };
   let hudKey = '';
   function hud(dt) {
     $('sc').textContent = `${M.score[0]} : ${M.score[1]}`; const lim = M.half * 2700, c = Math.min(M.clock, lim), ex = M.clock > lim ? `+${Math.floor((M.clock - lim) / 60) + 1}` : ''; $('clock').textContent = `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(Math.floor(c % 60)).padStart(2, '0')}`; $('half').textContent = (M.half === 1 ? '1st' : '2nd') + (ex ? ' ' + ex : '');
-    plate('me', M.ctrl); $('me').querySelector('.st i').style.width = M.ctrl.stam * 100 + '%'; const ch = M.charge; $('pw').style.visibility = ch ? 'visible' : 'hidden'; if (ch) $('pw').firstChild.style.width = clamp(ch.t / (ch.k === 'shoot' ? PHYS.chargeShot : PHYS.chargePass), 0, 1) * 100 + '%';
+    plate('me', M.ctrl); $('me').querySelector('.st i').style.width = M.ctrl.stam * 100 + '%'; const ch = M.charge; $('pw').style.visibility = ch ? 'visible' : 'hidden'; const tg = $('tag'), ax = R.tagX, off = ax < .02 || ax > .98; tg.textContent = off ? (ax < .5 ? '◀ ' + M.ctrl.name : M.ctrl.name + ' ▶') : M.ctrl.name; tg.style.left = clamp(ax, .07, .93) * 100 + '%'; tg.style.top = clamp(R.tagY, .12, .7) * 100 + '%'; if (ch) $('pw').firstChild.style.width = clamp(ch.t / (ch.k === 'shoot' ? PHYS.chargeShot : PHYS.chargePass), 0, 1) * 100 + '%';
     const o = M.ball.owner && M.ball.owner.team === 1 ? M.ball.owner : lastOpp || M.players[20]; lastOpp = o; plate('op', o); $('radar').style.opacity = M.ball.z > 22 ? .55 : 1; radar(); if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
     const s = M.phase === 'set' && M.sp.team === 0 ? HELPS[M.sp.type] || HELP : M.attackMode() ? HELP : HELPD, key = s[0][1] + s.length; if (key !== hudKey) { hudKey = key; $('hint').innerHTML = s.map(([a, b]) => `<div><kbd>${a}</kbd> ${b}</div>`).join(''); }
   }
