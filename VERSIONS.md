@@ -138,3 +138,18 @@ Gaps for v10:
 5. Dejected opponent shot and several replay angles after a goal.
 6. The crowd is brighter and busier than the clips'.
 7. Never tried on a real Mac graphics card.
+
+## v10 (27 Dec 2026), copy in golden-hour-football-v10/
+Not put beside the clips: the owner's Mac was offline. Worked from section 14 of the reference and frames seen during v9.
+Fixed: 2 (a defender beside the runner now leans on him: arm across, both dragged towards one speed, the stronger one less, and a failed
+try no longer ends the duel), 3 (narrower faces, better matched hair and skin, long hair, headbands), 4 (pass, long ball and shot each
+have their own swing, a cushioned first touch, and moves blend into each other over a tenth of a second), 6 (muted crowd).
+One chasing defender: runner keeps the ball 6.0 s on average (v9: 5.0) and loses it in 47 of 60 ten-second runs (55). Nobody near: 0 of 60.
+64 computer v computer matches: goals 1.8 (v9: 2.1), shots 12.2, spell 9.7 s. Crosses leading to a shot 71 of 240 (v9: 93), a step back.
+Scripted player, 10 matches each (win/draw/loss): Friendly 6/2/2, League 4/3/3, Cup final 0/0/10 (goals against 2.5).
+Gaps for v11:
+1. Put v9 and v10 beside the clips: looks, turning, leaning.
+2. Crosses and goals have slipped; Cup final may be too hard. A person's opinion on difficulty would help.
+3. Dejected opponent shot and several replay angles after a goal.
+4. Shoulders are square up close and the front crest is a plain dot.
+5. Never tried on a real Mac graphics card.

@@ -36,7 +36,7 @@ class Match {
         spd: clamp(q + r() + (role[1] === 'M' || role === 'CF' ? .05 : 0), .3, 1), pas: clamp(q + r() + (i > 4 && i < 9 ? .06 : 0), .3, 1), sho: clamp(q + r() + att, .25, 1),
         dri: clamp(q + r() + att, .25, 1), tac: clamp(q + r() + def, .25, 1), air: clamp(q + r() + (role === 'CB' || role === 'CF' ? .1 : 0), .25, 1),
         foot: this.rnd() < .22 ? -1 : 1, str: clamp(q + r() + def, .25, 1), stam: 1, noTouch: 0, tackCd: 0, thinkT: 0, runT: 0, yellow: 0, off: false, kick: null, dx: 0, dz: 0, reactT: 0,
-        sx: 0, sz: 0, jump: 0, hold: 0, touch: 0, quick: false, cut: 0, wx: 0, wz: 0, runZ: 0, offT: 0, offX: 0, offZ: 0, kpow: 0, gotBall: false, hitMan: false, setThrow: false, footed: false, wall: false, close: false   // all fields up front keeps the engine fast
+        sx: 0, sz: 0, jump: 0, hold: 0, touch: 0, quick: false, cut: 0, lean: 0, side: 1, press: false, trap: 0, kk: '', wx: 0, wz: 0, runZ: 0, offT: 0, offX: 0, offZ: 0, kpow: 0, gotBall: false, hitMan: false, setThrow: false, footed: false, wall: false, close: false   // all fields up front keeps the engine fast
       });
     });
     this.ctrl = this.human ? this.players[9] : null;
@@ -207,7 +207,7 @@ class Match {
     const v = Math.min(this.top(p, sprint), d * 2.6 + .4); this.steer(p, dx / d * v, dz / d * v, dt); p.spr = sprint && d > 3; return d;
   }
   updatePlayer(p, dt, inp) {
-    const b = this.ball; p.noTouch = Math.max(0, p.noTouch - dt); p.tackCd = Math.max(0, p.tackCd - dt); p.stT += dt; p.spr = false;
+    const b = this.ball; p.noTouch = Math.max(0, p.noTouch - dt); p.tackCd = Math.max(0, p.tackCd - dt); p.trap = Math.max(0, p.trap - dt); p.lean = Math.max(0, p.lean - dt * 5); p.stT += dt; p.spr = false;
     if (p.st !== 'run') {
       if (p.st === 'slide') { const k = Math.exp(-2.6 * dt); p.vx *= k; p.vz *= k; if (this.phase === 'play' && p.stT < .6) this.slideHit(p); }
       else if (p.st === 'dive') { const k = Math.exp((p.stT > .55 ? -7 : -.4) * dt); p.vx *= k; p.vz *= k; }
@@ -408,7 +408,7 @@ class Match {
     const b = this.ball, near = this.space(p.team, p.x, p.z), a = Math.atan2(tz - b.z, tx - b.x), twist = Math.max(0, Math.abs(angDiff(a, p.h)) - .5), side = Math.sin(angDiff(Math.atan2(b.z - p.z, b.x - p.x), p.h)) * p.foot;
     return 1 + (hyp(p.vx, p.vz) > 6.3 ? PHYS.errSprint : 0) + clamp((2 - near) / 1.2, 0, 1) * PHYS.errPressure + twist * PHYS.errTwist + (side < -.25 ? PHYS.errWeakFoot : 0) + (1 - p.stam) * PHYS.errTired;
   }
-  startKick(p, c) { if (p.kick || (p.st !== 'run' && p.st !== 'getup')) return; const T = { pass: PHYS.windupPass, through: PHYS.windupPass, loft: PHYS.windupLoft, shoot: PHYS.windupShot }[c.k]; p.kick = { ...c, t: T }; this.setState(p, p.gk && c.k !== 'loft' ? 'throw' : 'kick', T + .24); p.kpow = c.pw; }
+  startKick(p, c) { if (p.kick || (p.st !== 'run' && p.st !== 'getup')) return; const T = { pass: PHYS.windupPass, through: PHYS.windupPass, loft: PHYS.windupLoft, shoot: PHYS.windupShot }[c.k]; p.kick = { ...c, t: T }; this.setState(p, p.gk && c.k !== 'loft' ? 'throw' : 'kick', T + .24); p.kpow = c.pw; p.kk = c.k; }
   release(p, vx, vy, vz, curl = 0) {
     const b = this.ball; b.owner = null; b.vx = vx; b.vy = vy; b.vz = vz; b.curl = curl; b.last = p; p.noTouch = .4; b.shot = null; b.tried = {}; this.traj = []; this.buffer = null; this.predict();
     this.emit('kick', { pow: hyp(vx, vy, vz) });
@@ -518,7 +518,7 @@ class Match {
     const b = this.ball; if (this.offs.includes(p)) { this.offsideAt(p); return; } this.offs = [];
     if (this.pass && this.pass.team === p.team && b.last && b.last !== p && !this.pass.shot) this.stats[p.team].passOk++;
     if (b.owner && b.owner.team !== p.team) { b.owner.noTouch = .5; b.owner.kick = null; }
-    const was = b.last && b.last.team !== p.team; if (footed && !b.owner) { const inc = hyp(b.vx - p.vx, b.vz - p.vz), k = clamp((PHYS.touchBase + Math.max(0, inc - PHYS.touchEasy) * PHYS.touchFast) * (1.7 - p.dri), 0, .8); b.vx = p.vx + (b.vx - p.vx) * k; b.vz = p.vz + (b.vz - p.vz) * k; b.vy *= .2; } p.touch = .1; p.quick = false; b.owner = p; b.last = p; b.curl = 0; this.pass = null; p.thinkT = p.team === 1 && this.human ? this.level.think * .55 : .08; p.footed = footed; p.dx = Math.cos(p.h); p.dz = Math.sin(p.h);
+    const was = b.last && b.last.team !== p.team; if (footed && !b.owner) { const inc = hyp(b.vx - p.vx, b.vz - p.vz), k = clamp((PHYS.touchBase + Math.max(0, inc - PHYS.touchEasy) * PHYS.touchFast) * (1.7 - p.dri), 0, .8); b.vx = p.vx + (b.vx - p.vx) * k; b.vz = p.vz + (b.vz - p.vz) * k; b.vy *= .2; } if (footed && !b.owner && hyp(b.vx - p.vx, b.vz - p.vz) < 40 && p.st === 'run') p.trap = .26; p.touch = .1; p.quick = false; b.owner = p; b.last = p; b.curl = 0; this.pass = null; p.thinkT = p.team === 1 && this.human ? this.level.think * .55 : .08; p.footed = footed; p.dx = Math.cos(p.h); p.dz = Math.sin(p.h);
     if (this.human) { if (p.team === 0) { if (!p.gk) this.ctrl = p; if (this.buffer) { const c = this.buffer; this.buffer = null; this.startKick(p, c); } } else { this.buffer = null; if (was) this.autoSwitch(.8); } }
   }
   contacts(dt) {
@@ -574,9 +574,9 @@ class Match {
   tryTackle(p, skill) {
     const b = this.ball, o = b.owner; if (!o || o.team === p.team || p.tackCd > 0 || p.st !== 'run' || (o.gk && !o.footed) || this.phase !== 'play') return;
     const d = hyp(b.x - p.x, b.z - p.z); if (d > 1.15) return;
-    const behind = Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), o.h)) < .8, pr = clamp((PHYS.tackleBase + (p.tac - o.dri) * .8 + clamp(hyp(b.x - o.x, b.z - o.z) - .6, 0, .8) * .35 - (behind ? .22 : 0) - this.closeEdge) * skill, .06, .85); p.tackCd = PHYS.tackleWait; if (o.close) this.closeEdge = .1; else this.closeEdge = 0;
+    const behind = Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), o.h)) < .8, pr = clamp((PHYS.tackleBase + (p.tac - o.dri) * .8 + clamp(hyp(b.x - o.x, b.z - o.z) - .6, 0, .8) * .35 - (behind ? .22 : 0) - this.closeEdge) * skill * (p.lean > .5 ? .8 : 1), .06, .85); p.tackCd = PHYS.tackleWait; if (o.close) this.closeEdge = .1; else this.closeEdge = 0;
     if (this.rnd() < pr) { this.emit('tackle', {}); o.kick = null; this.setState(o, 'stumble', .4); o.noTouch = .6; if (this.rnd() < .62) this.gain(p, true); else { b.owner = null; b.last = p; b.tried = {}; this.pass = null; this.offs = []; const a = p.h + this.gauss() * .9; b.vx = Math.cos(a) * 5; b.vz = Math.sin(a) * 5; this.predict(); } }
-    else if (this.rnd() < (behind ? .06 : .015)) this.foul(p, o, false); else this.setState(p, 'stumble', .28);
+    else if (this.rnd() < (behind ? .06 : .015)) this.foul(p, o, false); else if (p.lean < .5) this.setState(p, 'stumble', .28);
   }
   slideHit(p) {
     const b = this.ball, o = b.owner; if (p.noTouch > 0 && !p.gotBall) return;
@@ -674,6 +674,16 @@ class Match {
   collide() {
     const P = this.players; for (let i = 0; i < 22; i++) for (let j = i + 1; j < 22; j++) {
       const a = P[i], c = P[j]; if (a.off || c.off || a.st === 'slide' || c.st === 'slide' || a.wall && c.wall) continue; const dx = c.x - a.x, dz = c.z - a.z, d = hyp(dx, dz); if (d < .75 && d > .001) { const m = (.75 - d) / 2, ux = dx / d, uz = dz / d; a.x -= ux * m; a.z -= uz * m; c.x += ux * m; c.z += uz * m; const cv = (a.vx - c.vx) * ux + (a.vz - c.vz) * uz; if (cv > 0) { const j = cv * PHYS.shoulder / 2; const w = clamp(.5 + (a.str - c.str) * .9, .2, .8); a.vx -= ux * j * 2 * (1 - w); a.vz -= uz * j * 2 * (1 - w); c.vx += ux * j * 2 * w; c.vz += uz * j * 2 * w; } }
+    }
+    this.jostle();
+  }
+  jostle() {   // a defender running beside the man on the ball leans on him: both are dragged towards the same speed, the stronger one less, and pushed apart sideways
+    const o = this.ball.owner; if (!o || o.gk || this.phase !== 'play' || o.st !== 'run') return; const so = hyp(o.vx, o.vz); if (so < 3) return;
+    for (const p of this.squad(1 - o.team)) {
+      if (p.gk || p.st !== 'run') continue; const dx = o.x - p.x, dz = o.z - p.z, d = hyp(dx, dz), sp = hyp(p.vx, p.vz); if (d > PHYS.jostleReach || d < .01 || sp < 2.5 || (o.vx * p.vx + o.vz * p.vz) / (so * sp) < .7) continue;
+      const w = clamp(.5 + (o.str - p.str) * .9, .25, .75), k = PHYS.jostleDrag / 60, ux = o.vx / so, uz = o.vz / so, lat = -dx * uz + dz * ux, s = Math.sign(lat || 1);
+      o.vx -= o.vx * k * (1 - w) * 2; o.vz -= o.vz * k * (1 - w) * 2; p.vx += (o.vx - p.vx) * k * 3 * w; p.vz += (o.vz - p.vz) * k * 3 * w; if (Math.abs(lat) < .5) { p.vx += uz * s * 2.5 / 60; p.vz -= ux * s * 2.5 / 60; }
+      for (const [q, x, z, on] of [[o, -dx, -dz, false], [p, dx, dz, true]]) { q.lean = Math.min(1, q.lean + .2); q.side = Math.sign(x * Math.sin(q.h) - z * Math.cos(q.h)) || 1; q.press = on; }
     }
   }
 }

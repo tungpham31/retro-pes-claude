@@ -17,7 +17,7 @@ const PHYS = {
   // kick error multipliers added by the situation
   errSprint: 0.45, errPressure: 0.55, errTwist: 0.8, errWeakFoot: 0.35, errTired: 0.3,
   // contact
-  shoulder: 0.55, tackleWait: 0.85, tackleBase: 0.27,     // share of closing speed lost when two players collide
+  shoulder: 0.55, jostleReach: 1.15, jostleDrag: 0.55, tackleWait: 0.85, tackleBase: 0.27,     // share of closing speed lost when two players collide
   // kicks
   passArrive: 6.5, throughArrive: 2.6, passMax: 25, loftSpeed: 17, shotMin: 18, shotPower: 11, shotSkill: 3, windupPass: 0.10, windupLoft: 0.18, windupShot: 0.22,
   chargeShot: 0.95, chargePass: 0.85    // seconds from empty to full bar
