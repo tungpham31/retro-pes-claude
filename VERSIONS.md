@@ -193,3 +193,15 @@ Gaps for v14:
 2. Crosses still weak: check whether attackers arrive later than defenders.
 3. Shoulder seam shows in close-ups; shirts hang stiffly.
 4. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.
+
+## v14 (27 Dec 2026), copy in golden-hour-football-v14/
+Not put beside the clips: the owner's Mac was offline.
+Crosses: cause found with work/race.js. When a cross came down, a defender was nearer than any attacker in 135 of 135 tries, because the ball
+was aimed at a spot the strikers could not reach. Strikers now hang back 4 m, burst as the crosser's leg swings, and the ball is aimed at
+them. Crosses leading to a shot: 107 of 240 (v13 67). Corners unchanged at 104.
+Looks: the shirt tail is its own joint, so it lags and jumps with each stride; painted drapes on shirts; smoother shoulders.
+Checks: goals 2.2 and shots 13.5 a match (48), scripted player 3/6/1, 4/3/3, 2/2/6, turning alone 0 of 60 balls lost, no page errors, 47 draw calls.
+Gaps for v15:
+1. Put v9 to v14 beside the clips (needs the owner's Mac online).
+2. All players run with the same stride; tackles and shielding have few variants.
+3. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.

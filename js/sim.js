@@ -19,6 +19,7 @@ const LEVELS = [
   { name: 'Cup final', think: 0.38, err: 1.08, tackle: 0.84, speed: 0.99, press: 0.86, gk: 1 }
 ];
 
+const CROSS = { back: 4, late: .12, lead: .5, pull: 0 };   // crosses: how far strikers hang back, defenders' extra pause, how far in front of the man the ball is aimed
 class Match {
   constructor(o) {
     this.teams = o.teams; this.human = o.human !== false; this.level = LEVELS[o.level ?? 1];
@@ -269,7 +270,7 @@ class Match {
       const ln = this.pass && this.pass.loft && this.pass.team === tm && c && this.own(tm, c.q.x) > 34 && p.i >= 5 ? c.q : null;   // attack the cross: near post, far post, edge
       if (ln && !cp && hyp(ln.x - p.x, ln.z - p.z) < 10) { const o = p.i % 3 - 1; this.goTo(p, ln.x - this.dir[tm] * (.6 + Math.abs(o)), ln.z + o * 1.7, true, dt, .1); return; }
       if (cp || (second && second.p === p && second.t < c.t - .1)) {
-        const oppPass = this.pass && this.pass.team !== tm && this.pass.age < .12 + L.think * .6;
+        const oppPass = this.pass && this.pass.team !== tm && this.pass.age < .12 + L.think * .6 + (this.pass.loft && this.inBox(tm, c.q.x, c.q.z) ? CROSS.late : 0);
         if (!oppPass) { const e = cp ? c : second; this.goTo(p, e.q.x, e.q.z, true, dt, .1); return; }
       }
     } else if (b.owner.team !== tm) {
@@ -298,6 +299,8 @@ class Match {
       if (p.runT > 0 && this.own(tm, p.x) < this.lineOf[tm] - .3) { x = this.dir[tm] * Math.min(this.lineOf[tm] - .2, this.own(tm, p.x) + 12); z = p.runZ; sprint = true; }
       else if (this.own(tm, b.x) > 24 && Math.abs(b.z) > 11 && (p.i >= 9 || (p.i === 5 && b.z < 0) || (p.i === 8 && b.z > 0) || p.i === 7)) {
         const pts = { 9: [8, 3], 10: [6.5, -3], 7: [16, -4], 5: [10, 8], 8: [10, -8] }[p.i]; x = this.dir[tm] * Math.min(HL - pts[0], Math.max(this.lineOf[tm] - .4, HL - 17)); z = pts[1]; sprint = hyp(x - p.x, z - p.z) > 4;
+        const go = b.owner && b.owner.kick && b.owner.kick.k === 'loft';   // hang back a stride, then burst across the marker as the crosser's leg swings
+        if (go) { x += this.dir[tm] * 5; z -= Math.sign(pts[1]) * 1.5; sprint = true; } else if (p.i >= 9) x -= this.dir[tm] * CROSS.back;
       }
       else if (this.own(tm, b.x) > 18 && p.i >= 7 && p.runT <= 0) { // ball central near the box: strikers sit on the last man's shoulder, others fill in behind
         const pts = { 9: [0, 5], 10: [0, -5], 7: [9, 1], 8: [4, -13] }[p.i]; if (pts) { x = this.dir[tm] * (Math.max(this.lineOf[tm] - .5, 30) - pts[0]); z = pts[1] + b.z * .25; sprint = hyp(x - p.x, z - p.z) > 5; }
@@ -440,7 +443,7 @@ class Match {
       if (!to && wide) {
         let bs = 1e9; const far = -Math.sign(p.z) * lerp(-3, 6, c.pw), sx = d * (HL - 9.5);
         for (const q of this.squad(tm)) if (q !== p && !q.gk) { const s = hyp(q.x - sx, q.z - far); if (s < bs && s < 16) { bs = s; to = q; } }
-        tx = to ? lerp(to.x + to.vx * .9, sx, .35) : sx; tz = to ? lerp(to.z + to.vz * .9, far, .3) : far;
+        tx = to ? lerp(to.x + to.vx * .9 + d * CROSS.lead, sx, CROSS.pull) : sx; tz = to ? lerp(to.z + to.vz * .9, far, .3) : far;
         if (Math.abs(tx) > HL - 7.5) tx = d * (HL - 7.5);
       } else {
         if (!to) { to = this.receiver(p, mx, mz, clamp(c.pw * .8 + .35, 0, 1.1), 'loft'); }
