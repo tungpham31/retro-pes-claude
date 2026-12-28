@@ -27,7 +27,7 @@ class Renderer {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.retro = true;
     const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog(0xc9b299, 130, 420);
     this.cam = new THREE.PerspectiveCamera(24, 16 / 9, 1, 900); this.look = new THREE.Vector3(0, 0, 0); this.cx = 0; this.cz = 0;
-    s.add(this.hemi = new THREE.HemisphereLight(0xfff0de, 0x53684a, .74)); const sun = this.sun = new THREE.DirectionalLight(0xffecd0, .72); sun.castShadow = true;
+    s.add(this.hemi = new THREE.HemisphereLight(0xf2f1f4, 0x53684a, .67)); const sun = this.sun = new THREE.DirectionalLight(0xfff3e0, .85); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 40, bottom: -40, near: 10, far: 200 }); sun.shadow.bias = -.0012; s.add(sun, sun.target);
     this.mats = {}; this.men = []; this.t = 0; this.excite = 0;
     this.sky(); this.pitch(); this.ground(); this.fans(); this.goals(); this.ballMesh(); this.marker(); this.resize();
@@ -48,16 +48,16 @@ class Renderer {
   pitchTex(night) {
     const S = 20, W = 125, H = 88; return this.tex(W * S, H * S, (g, w, h) => {
       // mown in both directions; the mower leaves ragged edges
-      g.fillStyle = '#64854a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(34,52,20,.3)';
-      for (let i = 1; i < 31; i += 2) { const a = i * w / 31, b = (i + 1) * w / 31; g.beginPath(); g.moveTo(a, 0); for (let y = 0; y <= h; y += 7) g.lineTo(a + (Math.random() - .5) * 5, y); g.lineTo(b, h); for (let y = h; y >= 0; y -= 7) g.lineTo(b + (Math.random() - .5) * 5, y); g.closePath(); g.fill(); }
+      g.fillStyle = '#67804f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(34,52,20,.3)';
+      for (let i = 1; i < 31; i += 2) { const a = i * w / 31, b = (i + 1) * w / 31; g.beginPath(); g.moveTo(a, 0); for (let y = 0; y <= h; y += 3) g.lineTo(a + (Math.random() - .5) * 5, y); g.lineTo(b, h); for (let y = h; y >= 0; y -= 3) g.lineTo(b + (Math.random() - .5) * 5, y); g.closePath(); g.fill(); }
       g.fillStyle = 'rgba(34,52,20,.2)'; for (let i = 0; i < 22; i += 2) { const y0 = i * h / 22, y1 = y0 + h / 22; g.beginPath(); g.moveTo(0, y0); for (let x = 0; x <= w; x += 9) g.lineTo(x, y0 + (Math.random() - .5) * 4); for (let x = w; x >= 0; x -= 9) g.lineTo(x, y1 + (Math.random() - .5) * 4); g.closePath(); g.fill(); }
       for (let i = 0; i < 260; i++) { const x = Math.random() * w, y = Math.random() * h, r = 30 + Math.random() * 90, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, i % 2 ? 'rgba(150,140,80,.10)' : 'rgba(40,66,26,.10)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
-      for (let i = 0; i < 60000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(30,60,20,.12)' : 'rgba(200,215,130,.07)'; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); }
-      const cx = w / 2, cy = h / 2, wear = (x, y, a, b, n) => { for (let i = 0; i < n; i++) { const t = Math.random() * 7, q = Math.random(), X = cx + (x + Math.cos(t) * q * a) * S, Y = cy + (y + Math.sin(t) * q * b) * S, k = 14 + Math.random() * 34, z = g.createRadialGradient(X, Y, 0, X, Y, k); z.addColorStop(0, `rgba(${112 + Math.random() * 22 | 0},${98 + Math.random() * 16 | 0},62,.13)`); z.addColorStop(1, 'rgba(120,95,60,0)'); g.fillStyle = z; g.fillRect(X - k, Y - k, k * 2, k * 2); } }; wear(47.5, 0, 5, 5.5, 130); wear(-47.5, 0, 5, 5.5, 130); wear(0, 0, 7, 3.4, 60); wear(41.5, 0, 1.5, 1.5, 12); wear(-41.5, 0, 1.5, 1.5, 12);
-      g.strokeStyle = 'rgba(232,238,214,.62)'; g.lineWidth = .13 * S; const R = (x, y, a, b) => g.strokeRect(cx + x * S, cy + y * S, a * S, b * S), A = (x, y, r, a, b) => { g.beginPath(); g.arc(cx + x * S, cy + y * S, r * S, a, b); g.stroke(); };
+      for (let i = 0; i < 26000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(30,60,20,.06)' : 'rgba(200,215,130,.035)'; g.fillRect(Math.random() * w, Math.random() * h, 9, 3); }
+      const cx = w / 2, cy = h / 2, wear = (x, y, a, b, n) => { for (let i = 0; i < n; i++) { const t = Math.random() * 7, q = Math.random(), X = cx + (x + Math.cos(t) * q * a) * S, Y = cy + (y + Math.sin(t) * q * b) * S, k = 14 + Math.random() * 34, z = g.createRadialGradient(X, Y, 0, X, Y, k); z.addColorStop(0, `rgba(${108 + Math.random() * 18 | 0},${106 + Math.random() * 14 | 0},70,.12)`); z.addColorStop(1, 'rgba(114,112,70,0)'); g.fillStyle = z; g.fillRect(X - k, Y - k, k * 2, k * 2); } }; wear(47.5, 0, 5, 5.5, 130); wear(-47.5, 0, 5, 5.5, 130); wear(0, 0, 7, 3.4, 60); wear(41.5, 0, 1.5, 1.5, 12); wear(-41.5, 0, 1.5, 1.5, 12);
+      g.strokeStyle = 'rgba(226,232,210,.5)'; g.lineWidth = .13 * S; const R = (x, y, a, b) => g.strokeRect(cx + x * S, cy + y * S, a * S, b * S), A = (x, y, r, a, b) => { g.beginPath(); g.arc(cx + x * S, cy + y * S, r * S, a, b); g.stroke(); };
       R(-HL, -HW, HL * 2, HW * 2); g.beginPath(); g.moveTo(cx, cy - HW * S); g.lineTo(cx, cy + HW * S); g.stroke(); A(0, 0, 9.15, 0, 7); g.fillStyle = '#fffcee';
-      for (const s of [-1, 1]) { R(s < 0 ? -HL : HL - 16.5, -20.15, 16.5, 40.3); R(s < 0 ? -HL : HL - 5.5, -9.15, 5.5, 18.3); const a = Math.acos(5.5 / 9.15); A(s * (HL - 11), 0, 9.15, s < 0 ? -a : Math.PI - a, s < 0 ? a : Math.PI + a); g.beginPath(); g.arc(cx + s * (HL - 11) * S, cy, 5, 0, 7); g.fill(); for (const q of [-1, 1]) { const a = s > 0 ? (q > 0 ? 2 : 1) : (q > 0 ? 3 : 0); A(s * HL, q * HW, 1, a * Math.PI / 2, (a + 1) * Math.PI / 2); } }
-      g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
+      for (const s of [-1, 1]) { R(s < 0 ? -HL : HL - 16.5, -20.15, 16.5, 40.3); R(s < 0 ? -HL : HL - 5.5, -9.15, 5.5, 18.3); const a = Math.acos(5.5 / 9.15); A(s * (HL - 11), 0, 9.15, s < 0 ? -a : Math.PI - a, s < 0 ? a : Math.PI + a); g.beginPath(); g.arc(cx + s * (HL - 11) * S, cy, .14 * S, 0, 7); g.fill(); for (const q of [-1, 1]) { const a = s > 0 ? (q > 0 ? 2 : 1) : (q > 0 ? 3 : 0); A(s * HL, q * HW, 1, a * Math.PI / 2, (a + 1) * Math.PI / 2); } }
+      g.beginPath(); g.arc(cx, cy, .14 * S, 0, 7); g.fill();
       if (night) return;
       // the stands' shade: a solid strip along the near side and over one goal, edged by the roof beams. Painted once, so nothing doubles up
       const c = document.createElement('canvas'); c.width = w / 2; c.height = h / 2; const q = c.getContext('2d'); q.scale(.5, .5); q.fillStyle = q.strokeStyle = '#0c1a08'; const y0 = cy + 24 * S, y1 = cy + 16 * S, x0 = cx + 37 * S, x1 = cx + 28 * S; q.fillRect(0, y0, w, h); q.fillRect(x0, 0, w, h);
@@ -72,12 +72,12 @@ class Renderer {
   }
   blades(mat) {   // the painted pitch is 5 cm a dot: a second, finer pattern of blades shows in close-ups and fades out with distance
     const t = this.tex(512, 512, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const v = Math.random() < .5 ? 40 + Math.random() * 50 : 165 + Math.random() * 80; g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},.38)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5 + Math.random() * 2, 5 + Math.random() * 12); } }, { repeat: [1, 1] });
-    mat.onBeforeCompile = q => { q.uniforms.uBlade = { value: t }; q.fragmentShader = 'uniform sampler2D uBlade;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= .5 + texture2D(uBlade, vUv * vec2(36., 25.)).g;'); };
+    mat.onBeforeCompile = q => { q.uniforms.uBlade = { value: t }; q.fragmentShader = 'uniform sampler2D uBlade;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1., .5 + texture2D(uBlade, vUv * vec2(36., 25.)).g, .12 + .88 * smoothstep(.015, .045, gl_FragCoord.w));'); };
   }
   // evening, or a night match under four floodlights: each player then throws a faint four-pointed star of shadows
   setNight(on) {
     this.night = on; this.grassMaps[+on] ||= this.pitchTex(on); this.grass.material.map = this.grassMaps[+on]; this.grass.material.needsUpdate = true;
-    this.hemi.color.set(on ? 0xdfe8ff : 0xfff0de); this.hemi.groundColor.set(on ? 0x46524a : 0x53684a); this.hemi.intensity = on ? .7 : .74; this.sun.color.set(on ? 0xf4f6ff : 0xffecd0); this.sun.intensity = on ? .52 : .72; this.sun.castShadow = !on; this.scene.fog.color.set(on ? 0x141a33 : 0xc9b299);
+    this.hemi.color.set(on ? 0xdfe8ff : 0xf2f1f4); this.hemi.groundColor.set(on ? 0x46524a : 0x53684a); this.hemi.intensity = on ? .7 : .67; this.sun.color.set(on ? 0xf4f6ff : 0xfff3e0); this.sun.intensity = on ? .52 : .85; this.sun.castShadow = !on; this.scene.fog.color.set(on ? 0x141a33 : 0xc9b299);
     this.dome.material.color.set(on ? 0x232c55 : 0xffffff); this.hills.forEach((h, i) => h.material.color.set(on ? [0x1a1d3a, 0x12142a][i] : [0x80808c, 0x5f626c][i]));
     if (!this.star) {
       const t = this.tex(64, 128, (g, w, h) => { const q = g.createLinearGradient(0, h, 0, 0); q.addColorStop(0, 'rgba(0,0,0,.9)'); q.addColorStop(.6, 'rgba(0,0,0,.6)'); q.addColorStop(1, 'rgba(0,0,0,.15)'); g.fillStyle = q; for (const x of [21, 34]) g.fillRect(x, h * .52, 9, h * .48); g.beginPath(); g.moveTo(18, h * .56); g.lineTo(12, h * .2); g.lineTo(52, h * .2); g.lineTo(46, h * .56); g.fill(); g.beginPath(); g.ellipse(32, h * .11, 8, 11, 0, 0, 7); g.fill(); });
@@ -138,8 +138,8 @@ class Renderer {
   hitNet(x, z) { const n = this.nets[x < 0 ? 0 : 1]; n.userData.k = 1; n.userData.z = z; }
   ballMesh() {
     const t = this.tex(128, 64, (g, w, h) => { g.fillStyle = '#fffdf4'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8432c'; for (let i = 0; i < 4; i++) g.fillRect(i * 32 + 6, 24, 14, 16); g.fillStyle = '#23324f'; for (let i = 0; i < 4; i++) { g.fillRect(i * 32 + 20, 6, 10, 10); g.fillRect(i * 32 + 20, 48, 10, 10); } });
-    this.ball = this.mesh(new THREE.SphereGeometry(.185, 14, 10), new THREE.MeshLambertMaterial({ map: t, emissive: 0x7a7468 })); this.ball.castShadow = true;
-    this.blob = this.mesh(new THREE.CircleGeometry(.25, 14), new THREE.MeshBasicMaterial({ color: 0x15240f, transparent: true, opacity: .5, depthWrite: false }), 0, .02, 0); this.blob.rotation.x = -Math.PI / 2;
+    this.ball = this.mesh(new THREE.SphereGeometry(.115, 16, 12), new THREE.MeshLambertMaterial({ map: t, emissive: 0x4a4844 })); this.ball.castShadow = true;
+    this.blob = this.mesh(new THREE.CircleGeometry(.15, 14), new THREE.MeshBasicMaterial({ color: 0x15240f, transparent: true, opacity: .5, depthWrite: false }), 0, .02, 0); this.blob.rotation.x = -Math.PI / 2;
   }
   marker() {
     const g = this.mark = new THREE.Group(); this.scene.add(g); const m = new THREE.MeshBasicMaterial({ color: 0xffe14a, fog: false });
@@ -211,7 +211,7 @@ class Renderer {
     if (holding && (st === 'run' || st === 'getup')) { aL = aR = -.95; fL = fR = -.75; zL = -.22; zR = .22; }
     // a change of action is blended over a tenth of a second, so nothing snaps
     const J = [rx, rz, hy, tw, sp, -tw * 2, hd - sp * .6, lL, .03 + Math.max(0, wide) + open + ready * .1, lR, -.03 + Math.min(0, wide) - open - ready * .1, kL, kR, aL, zL, aR, zR, fL, fR]; if (m.st !== st) { m.from = m.J && m.J.slice(); m.t0 = t; m.st = st; } const w = m.from ? (t - m.t0) / .1 : 1; if (w >= 1 || w < 0) m.from = null; else for (let i = 0; i < J.length; i++) J[i] = lerp(m.from[i], J[i], w); m.J = J;
-    R.set(J[0], Math.PI / 2 - p.h, J[1]); m.hips.position.y = J[2]; m.hips.rotation.y = J[3]; m.spine.rotation.set(J[4], J[5], 0); m.head.rotation.x = J[6]; m.head.rotation.y = ease('look', st === 'run' && p.eye !== undefined ? clamp(Math.atan2(Math.sin(p.h - p.eye), Math.cos(p.h - p.eye)), -1.15, 1.15) : 0, 6) - J[3] - J[5]; m.lL.rotation.set(J[7], 0, J[8]); m.lR.rotation.set(J[9], 0, J[10]); m.kL.rotation.x = J[11]; m.kR.rotation.x = J[12]; m.aL.rotation.set(J[13], 0, J[14]); m.aR.rotation.set(J[15], 0, J[16]); const br = p.phase * 2, air = Math.min(1, s / 7.5), tl = ease('tail', clamp(-sp * .75 + air * .16, -.5, .5), 9);   // the shirt tail lags behind the body and jumps with every stride
+    R.set(J[0], Math.PI / 2 - p.h, J[1]); m.hips.position.y = J[2]; m.hips.rotation.y = J[3]; m.spine.rotation.set(J[4], J[5], 0); m.head.rotation.x = J[6]; m.head.rotation.y = ease('look', st === 'run' && p.eye !== undefined ? clamp(Math.atan2(Math.sin(p.h - p.eye), Math.cos(p.h - p.eye)), -1.15, 1.15) : 0, 6) - J[3] - J[5]; const apart = idle * (1 - ready) * .085; m.lL.rotation.set(J[7], 0, J[8] + apart); m.lR.rotation.set(J[9], 0, J[10] - apart); m.kL.rotation.x = J[11]; m.kR.rotation.x = J[12]; m.aL.rotation.set(J[13], 0, J[14]); m.aR.rotation.set(J[15], 0, J[16]); const br = p.phase * 2, air = Math.min(1, s / 7.5), tl = ease('tail', clamp(-sp * .75 + air * .16, -.5, .5), 9);   // the shirt tail lags behind the body and jumps with every stride
     m.hem.rotation.set(tl + Math.sin(br + .8) * .09 * air, 0, ease('swing', clamp(rz * .8 + tw * .5, -.3, .3), 8) + Math.sin(p.phase + .6) * .07 * air); m.hem.scale.set(1 + .05 * air, 1 + Math.max(0, Math.sin(br)) * -.16 * air, 1 + .1 * air); m.fL.rotation.set(J[17], 0, -bend); m.fR.rotation.set(J[18], 0, bend);
   }
   showCard(c) { const m = this.men[22]; if (!this.ref || !m) return; m.card.material.color.set(c === 'red' ? 0xe0261c : 0xffd93b); this.cardT = 2.6; }
@@ -225,7 +225,7 @@ class Renderer {
   draw(f, dt) {
     this.t += dt; const k = f.k ?? 1, b = f.ball, bx = lerp(b.ox, b.x, k), by = lerp(b.oy, b.y, k), bz = lerp(b.oz, b.z, k);
     f.players.forEach((p, i) => { const m = this.men[i]; m.root.visible = !p.off; if (p.off) return; m.root.position.set(lerp(p.ox, p.x, k), lerp(p.oy, p.y, k), lerp(p.oz, p.z, k)); p.eye = f.holder === i ? p.h : Math.hypot(b.x - p.x, b.z - p.z) > .8 ? Math.atan2(b.z - p.z, b.x - p.x) : undefined; this.pose(m, f.sad === p ? { ...p, vx: 0, vz: 0, st: 'sad' } : p, f.holder === i, this.t); const sh = this.night ? 1 : p.z > 24 || p.x > 37 ? .66 : 1; m.sh = lerp(m.sh ?? sh, sh, .15); m.mesh.material.color.setScalar(m.sh); });
-    this.referee(b, dt, f.view); this.ball.position.set(bx, Math.max(by, .11) + .04, bz); const v = hyp(b.vx, b.vz); if (v > .2) this.ball.rotateOnWorldAxis(new THREE.Vector3(b.vz / v, 0, -b.vx / v), v * dt / .2); this.blob.position.set(bx, .025, bz); this.blob.scale.setScalar(1 + by * .12);
+    this.referee(b, dt, f.view); this.ball.position.set(bx, Math.max(by, .115), bz); const v = hyp(b.vx, b.vz); if (v > .2) this.ball.rotateOnWorldAxis(new THREE.Vector3(b.vz / v, 0, -b.vx / v), v * dt / .115); this.blob.position.set(bx, .025, bz); this.blob.scale.setScalar(1 + by * .12);
     const c = f.ctrl; const markOn = !!c && (!f.view || f.view === 'low'); this.mark.visible = markOn && f.view !== 'low'; if (markOn) { this.mark.position.set(lerp(c.ox, c.x, k), 0, lerp(c.oz, c.z, k)); this.arrow.position.y = 2.65 + c.y + Math.sin(this.t * 6) * .07; this.arrow.rotation.y = this.t * 2; }
     const s = f.set; this.aim.visible = !!s; if (s) { this.aim.position.set(s.x + Math.cos(s.a) * 2.2, .08, s.z + Math.sin(s.a) * 2.2); this.aim.rotation.y = Math.PI / 2 - s.a; }
     this.nearSide.visible = !!f.view && f.view !== 'menu'; 

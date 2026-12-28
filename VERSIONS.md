@@ -269,3 +269,15 @@ Gaps for v20:
 1. v19 itself has not been put beside the clip. Hands are still mittens and hair is still smooth; PES 6 has spiky and textured hair.
 2. Free-kick taker choice, wall jump, taker with hands on hips.
 3. Never tried on a real Mac graphics card.
+
+## v20 (27 Dec 2026), copy in golden-hour-football-v20/
+the owner on v19: the ball looks too big for the players, and the players are still not quite PES 6. Visuals only: sim.js, physics.js and online files unchanged.
+Ball: was drawn with an 18.5 cm radius while the physics use 11 cm. Now 11.5 cm. In the clip the ball is about 0.12 of a player's height, which is true size.
+Players, compared with the clip at match distance for the first time: shirts hung to the thigh, so legs looked short. Shirt hem and shorts are now higher
+and the thigh shows. Whiter sun with a darker shaded side, feet apart when standing, closed fists, rough hair on some styles.
+Pitch: less grain at match distance, blades only in close-ups, calmer green, finer band edges, fainter lines and wear, true-size centre and penalty spots.
+Checks: six full matches, team screen, replay, night, online goal, half-time, substitution, rematch and scorer strip, no page errors. 62 draw calls.
+Gaps for v21:
+1. Kit colours are paler than in the clip, and shirts have no sleeve badge or sponsor. Faces from the front are still plain.
+2. Free-kick taker choice, wall jump, taker with hands on hips.
+3. Never tried on a real Mac graphics card.
