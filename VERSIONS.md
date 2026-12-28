@@ -371,3 +371,12 @@ Names on the back are larger and follow an arc across the shoulders, numbers a l
 Name plates: a position tag with a coloured line (red attack, green midfield, blue defence, yellow keeper), name in the middle.
 Checks: full match, team screen, replay, night, set pieces, online basic, goals and strip: no page errors.
 Next: kicking and first-touch animation against the clip; people in the crowd when close; v24 movement waits for the owner's verdict.
+
+## v31 (28 Dec 2026), copy in golden-hour-football-v31/
+Kicking and first touch, crowd close up. Changed: render.js, body.js, main.js (version). sim.js, physics.js and net.js are the same as v30.
+From the clip (14:22 pass, 14:24 shot): the kicker sits onto a bent standing leg, leans away from the ball, arms wide; the shin is level or higher behind before a shot; after a pass he stays low and wide.
+Kicks now run through five drawn moments (stepping in, drawn back, on the ball, through it, coming down), one set each for pass, long ball and shot. Contact is drawn when the ball leaves (pass 32% drawn, 29% real; long 42, 43; shot 46, 48). kick.js draws the strips.
+First touch: sits back on one leg, the other foot out to cushion the ball. No clip frames were found for the long ball or first touch, so those two follow the pass and shot.
+Crowd: shoulders, forearms, folded arms, clapping, scarves, caps; closer packed. Boards no longer repeat their lettering along the top edge. The gap at the waist when a player twists is closed.
+Checks: full match, team screen, replay, set pieces, turning (0 of 60 lost), online basic, goals and strip: no page errors. 63 draw calls.
+Next: v24 movement waits for the owner's verdict; keeper dives against the clip; a tunnel and openings in the stands.
