@@ -231,3 +231,17 @@ Gaps for v17:
 1. Put v9 to v16 beside the clips (needs the owner's Mac online).
 2. Corners lead to a shot a little too often again (135 of 240). Choosing the free-kick taker is not possible yet.
 3. Never tried on a real Mac graphics card.
+
+## v17 (27 Dec 2026), copy in golden-hour-football-v17/
+Set by a third viewing of the PES 6 clip, v16 beside it. the owner likes the physics: sim.js and physics.js are untouched.
+Biggest gap seen: the stadium and faces looked like toys, not the players' movement or the camera.
+Stadium: crowd is now painted person by person, dense and dark (PES 6 crowd in shade averages 40,33,46), grey concrete and steel, railing,
+second row of boards, stewards in yellow, muted sky. The 3D peg people are gone: 101,000 triangles and 62 draw calls (349,000 and 47 when last measured before).
+Grass: olive green, bands both ways at similar strength with ragged edges, soft brown wear, blades visible in close-ups.
+Players: faces repainted with shading, hairline and finer brows, stronger jaw and neck, painted sheets twice as sharp.
+Goal: view from the stand past raised arms with a see-through scorecard; name strips instead of cream pills; cuts go through black;
+yellow referee, green home keeper.
+Gaps for v19 (v18 is online matches):
+1. Shirts still look plain and stiff next to PES 6 in close-ups: collars, sleeve stripes, sharper folds.
+2. Pick the free-kick taker, wall jump and the taker with hands on hips.
+3. Never tried on a real Mac graphics card.
