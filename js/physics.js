@@ -10,9 +10,14 @@ const PHYS = {
   accelSlow: 13, accelFast: 10.5,        // change of velocity per second when standing and at full sprint: low = heavy
   brake: 17, turnCost: 1.6, turnFree: 0.55,             // speed bled off in sharp turns; turnFree 0.55 = up to about 65 degrees is free
   // running with the ball: it is knocked ahead and rolls free between touches
-  reach: 0.95, reachTurn: 1.45, touchJog: 0.24, touchSprint: 0.42, leadJog: 0.42, leadSprint: 1.5, loseAt: 3.0, heavyTouch: 0.30,
+  reach: 0.95, reachTurn: 1.45, touchJog: 0.24, touchSprint: 0.42, leadJog: 0.42, leadSprint: 1.5, loseAt: 3.0, 
+  touchClose: 0.20, leadClose: 0.30, closeSpeed: 3.6,          // close control (hold E)
+  // first touch: share of the ball's speed that escapes = touchBase + touchFast * (speed above touchEasy), less for skilled players
+  touchBase: 0.10, touchFast: 0.035, touchEasy: 11,
+  // kick error multipliers added by the situation
+  errSprint: 0.45, errPressure: 0.55, errTwist: 0.8, errWeakFoot: 0.35, errTired: 0.3,
   // contact
-  shoulder: 0.55,                       // share of closing speed lost when two players collide
+  shoulder: 0.55, tackleWait: 0.85, tackleBase: 0.27,     // share of closing speed lost when two players collide
   // kicks
   passArrive: 6.5, throughArrive: 3.5, passMax: 25, loftSpeed: 17, shotMin: 18, shotPower: 11, shotSkill: 3, windupPass: 0.10, windupLoft: 0.18, windupShot: 0.22,
   chargeShot: 0.95, chargePass: 0.85    // seconds from empty to full bar

@@ -87,8 +87,8 @@ class Renderer {
   hitNet(x, z) { const n = this.nets[x < 0 ? 0 : 1]; n.userData.k = 1; n.userData.z = z; }
   ballMesh() {
     const t = this.tex(128, 64, (g, w, h) => { g.fillStyle = '#fffdf4'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8432c'; for (let i = 0; i < 4; i++) g.fillRect(i * 32 + 6, 24, 14, 16); g.fillStyle = '#23324f'; for (let i = 0; i < 4; i++) { g.fillRect(i * 32 + 20, 6, 10, 10); g.fillRect(i * 32 + 20, 48, 10, 10); } });
-    this.ball = this.mesh(new THREE.SphereGeometry(.15, 12, 9), new THREE.MeshLambertMaterial({ map: t, emissive: 0x443c33 })); this.ball.castShadow = true;
-    this.blob = this.mesh(new THREE.CircleGeometry(.2, 12), new THREE.MeshBasicMaterial({ color: 0x15240f, transparent: true, opacity: .4, depthWrite: false }), 0, .02, 0); this.blob.rotation.x = -Math.PI / 2;
+    this.ball = this.mesh(new THREE.SphereGeometry(.185, 14, 10), new THREE.MeshLambertMaterial({ map: t, emissive: 0x7a7468 })); this.ball.castShadow = true;
+    this.blob = this.mesh(new THREE.CircleGeometry(.25, 14), new THREE.MeshBasicMaterial({ color: 0x15240f, transparent: true, opacity: .5, depthWrite: false }), 0, .02, 0); this.blob.rotation.x = -Math.PI / 2;
   }
   marker() {
     const g = this.mark = new THREE.Group(); this.scene.add(g); const m = new THREE.MeshBasicMaterial({ color: 0xffe14a, fog: false });
@@ -142,7 +142,7 @@ class Renderer {
     const C = this.cam, e = 1 - Math.exp(-3.2 * dt), tx = clamp(bx + clamp(b.vx * .28, -5, 5), -39, 39), tz = clamp(bz, -30, 30) * (f.wide ? .3 : 1); this.cx = lerp(this.cx, tx, e); this.cz = lerp(this.cz, tz, e);
     if (f.view === 'replay') { const g = Math.sign(f.gx || 1); C.position.set(g * 34 , 5.5, 27); C.lookAt(lerp(bx, g * 47, .35), 1, bz * .7); }
     else if (f.view === 'menu') { const a = this.t * .06; C.position.set(Math.sin(a) * 40, 13, 58); C.lookAt(this.cx * .5, 3, -6); }
-    else { const z = this.cz * .84 + 2.5; C.position.set(this.cx, 23.5, z + 53.5); C.lookAt(this.cx, 0, z); }
+    else { const z = this.cz * .84 + 2.5, k = this.close ? .8 : 1; C.position.set(this.cx, 23.5 * k, z + 53.5 * k); C.lookAt(this.cx, 0, z); }
     this.sun.target.position.set(this.cx, 0, this.cz * .5); this.sun.position.set(this.cx - 46, 62, this.cz * .5 - 38); this.r.render(this.scene, C);
   }
 }

@@ -1,11 +1,12 @@
 {
+  const VERSION = 'v2';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, lastOpp = null, hintT = 0;
-  let opt = { a: 0, b: 1, len: 1, lev: 0, pace: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
-  const save = () => { try { localStorage.setItem('ghf', JSON.stringify(opt)); } catch { } }, LEN = [2, 4, 6, 10], PACE = [['Steady', 1], ['Quick', 1.2]];
+  let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
+  const save = () => { try { localStorage.setItem('ghf', JSON.stringify(opt)); } catch { } }, LEN = [2, 4, 6, 10], PACE = [['Quick', 1.2], ['Steady', 1]];
 
   // ---------- input ----------
-  const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyS: 'pass', KeyA: 'shoot', KeyD: 'loft', KeyW: 'through', Space: 'sprint', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyQ: 'switch' };
+  const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyS: 'pass', KeyA: 'shoot', KeyD: 'loft', KeyW: 'through', Space: 'sprint', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyQ: 'switch', KeyE: 'close' };
   const held = {}, tap = {}, pad = {}; let padPrev = {};
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey) return; const k = KEYS[e.code];
@@ -20,19 +21,19 @@
   }
   function gamepad() {
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean); for (const k in pad) delete pad[k]; if (!g) return; const p = i => g.buttons[i]?.pressed, dz = v => Math.abs(v) > .25 ? v : 0;
-    Object.assign(pad, { pass: p(0), loft: p(1), shoot: p(2), through: p(3), switch: p(4), sprint: p(5) || p(7), mx: dz(g.axes[0] || 0) + (p(15) ? 1 : 0) - (p(14) ? 1 : 0), mz: dz(g.axes[1] || 0) + (p(13) ? 1 : 0) - (p(12) ? 1 : 0), start: p(9) });
+    Object.assign(pad, { pass: p(0), loft: p(1), shoot: p(2), through: p(3), switch: p(4), sprint: p(5) || p(7), close: p(6), mx: dz(g.axes[0] || 0) + (p(15) ? 1 : 0) - (p(14) ? 1 : 0), mz: dz(g.axes[1] || 0) + (p(13) ? 1 : 0) - (p(12) ? 1 : 0), start: p(9) });
     if (pad.start && !padPrev.start) togglePause(); if (pad.pass && !padPrev.pass) { if (rep) endReplay(); else if (mode !== 'match' || paused) { const s = [...document.querySelectorAll('.screen')].find(x => !x.hidden), a = document.activeElement; (s?.contains(a) && a.click ? a : s?.querySelector('button'))?.click(); } }
     const mv = Math.abs(pad.mx) > .6 ? Math.sign(pad.mx) : Math.abs(pad.mz) > .6 ? Math.sign(pad.mz) : 0; if (mv && !padPrev.mv && (mode !== 'match' || paused)) menuKey({ code: mv > 0 ? 'ArrowRight' : 'ArrowLeft', preventDefault() { } }); padPrev = { ...pad, mv };
   }
   function input() {
     const on = k => tap[k] || Object.keys(KEYS).some(c => KEYS[c] === k && held[c]); let mx = (on('r') ? 1 : 0) - (on('l') ? 1 : 0), mz = (on('d') ? 1 : 0) - (on('u') ? 1 : 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-    const o = { mx: mx || clamp(pad.mx || 0, -1, 1), mz: mz || clamp(pad.mz || 0, -1, 1) }; for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint']) o[k] = !!(on(k) || pad[k]); for (const k in tap) delete tap[k]; return o;
+    const o = { mx: mx || clamp(pad.mx || 0, -1, 1), mz: mz || clamp(pad.mz || 0, -1, 1) }; for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint', 'close']) o[k] = !!(on(k) || pad[k]); for (const k in tap) delete tap[k]; return o;
   }
 
   // ---------- screens ----------
   const show = id => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('ui').hidden = mode !== 'match'; if (id) (id === 'pick' ? $('kick') : $(id).querySelector('button'))?.focus({ preventScroll: true }); };
-  const KEYHELP = [['Arrows', 'Move and aim', 'Move'], ['S', 'Short pass', 'Close down the ball'], ['W', 'Through ball', 'Goalkeeper comes out'], ['D', 'Long ball or cross', 'Slide tackle'], ['A', 'Shoot (hold for power)', 'Team-mate presses'], ['Space', 'Sprint', 'Sprint'], ['Q', '', 'Change player'], ['Esc', 'Pause', 'Pause']];
-  for (const k of document.querySelectorAll('.keys')) k.innerHTML = KEYHELP.map(([a, b, c]) => `<div><kbd>${a}</kbd><span>${b && b !== c ? b : ''}${b && c && b !== c ? '. Defending: ' : !b ? 'Defending: ' : ''}${c.charAt(0)[b && b === c ? 'toUpperCase' : 'toLowerCase']() + c.slice(1)}</span></div>`).join('');
+  const KEYHELP = [['Arrows', 'Move and aim', 'Move'], ['S', 'Short pass', 'Close down the ball'], ['W', 'Through ball', 'Goalkeeper comes out'], ['D', 'Long ball or cross', 'Slide tackle'], ['A', 'Shoot (hold for power)', 'Team-mate presses'], ['Space', 'Sprint', 'Sprint'], ['E', 'Close control', ''], ['Q', '', 'Change player'], ['Esc', 'Pause', 'Pause']];
+  for (const k of document.querySelectorAll('.keys')) k.innerHTML = KEYHELP.map(([a, b, c]) => { const low = c.charAt(0).toLowerCase() + c.slice(1); return `<div><kbd>${a}</kbd><span>${b === c ? b : b && c ? b + '. Defending: ' + low : b || 'Defending: ' + low}</span></div>`; }).join('');
   function shirt(cv, T) {
     const g = cv.getContext('2d'), w = cv.width = 300, h = cv.height = 260, t = document.createElement('canvas'); t.width = 512; t.height = 230; Kits.paint(t.getContext('2d'), 512, 230, T, 10); g.clearRect(0, 0, w, h);
     const sl = ['sleeves', 'halves'].includes(T.style) ? T.c2 : T.c1; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#1b0a24'; for (const s of [-1, 1]) { g.fillStyle = sl; g.beginPath(); g.moveTo(150 + s * 62, 22); g.lineTo(150 + s * 132, 76); g.lineTo(150 + s * 102, 112); g.lineTo(150 + s * 66, 86); g.closePath(); g.fill(); g.stroke(); }
@@ -40,7 +41,7 @@
   }
   function drawPick() {
     $('vs').innerHTML = [['a', 'You', ''], ['b', 'Computer', 'cpu']].map(([k, who, c]) => { const T = TEAMS[opt[k]]; return `<div class="club ${c}"><button data-k="${k}" data-d="-1" aria-label="Previous club">◀</button><div>${who}<canvas></canvas><h3>${esc(T.name)}</h3><div class="meter"><i style="width:${(T.rating - .5) * 220}%"></i></div></div><button data-k="${k}" data-d="1" aria-label="Next club">▶</button></div>`; }).join('');
-    const c = $('vs').querySelectorAll('canvas'); shirt(c[0], TEAMS[opt.a]); shirt(c[1], Kits.away(TEAMS[opt.a], TEAMS[opt.b])); $('oLen').innerHTML = `Match length<b>${LEN[opt.len]} minute halves</b>`; $('oLev').innerHTML = `Difficulty<b>${LEVELS[opt.lev].name}</b>`; $('oPace').innerHTML = `Game speed<b>${PACE[opt.pace][0]}</b>`; picLabel();
+    const c = $('vs').querySelectorAll('canvas'); shirt(c[0], TEAMS[opt.a]); shirt(c[1], Kits.away(TEAMS[opt.a], TEAMS[opt.b])); $('oLen').innerHTML = `Match length<b>${LEN[opt.len]} minute halves</b>`; $('oLev').innerHTML = `Difficulty<b>${LEVELS[opt.lev].name}</b>`; $('oCam').innerHTML = `Camera<b>${opt.close ? 'Close' : 'Wide'}</b>`; $('oPace').innerHTML = `Game speed<b>${PACE[opt.speed][0]}</b>`; picLabel();
   }
   const picLabel = () => { $('oPic').innerHTML = `Picture<b>${opt.retro ? 'Soft, like an old TV' : 'Sharp'}</b>`; $('pPic').textContent = opt.retro ? 'Picture: soft' : 'Picture: sharp'; };
   function picture() { opt.retro = !opt.retro; R.retro = opt.retro; R.resize(); save(); picLabel(); }
@@ -88,12 +89,12 @@
     g.fillStyle = '#fff'; g.beginPath(); g.arc(X(M.ball.x), Z(M.ball.z), 6, 0, 7); g.fill();
   }
   const plate = (id, p) => { const e = $(id); if (e.dataset.p === String(p.id)) return; e.dataset.p = p.id; e.querySelector('b').textContent = p.num; e.querySelector('span').textContent = p.name; e.querySelector('small').textContent = p.role; };
-  const HELP = [['S', 'pass'], ['W', 'through ball'], ['D', 'cross, long ball'], ['A', 'shoot (hold)'], ['Space', 'sprint'], ['Esc', 'pause']], HELPD = [['S', 'close down'], ['D', 'slide tackle'], ['A', 'team-mate press'], ['W', 'keeper out'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['D', 'long throw']], penalty: [['Up / Down', 'pick a corner'], ['A', 'hold, then let go']] };
+  const HELP = [['S', 'pass'], ['W', 'through ball'], ['D', 'cross, long ball'], ['A', 'shoot (hold)'], ['Space', 'sprint'], ['E', 'close control']], HELPD = [['S', 'close down'], ['D', 'slide tackle'], ['A', 'team-mate press'], ['W', 'keeper out'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['D', 'long throw']], penalty: [['Up / Down', 'pick a corner'], ['A', 'hold, then let go']] };
   let hudKey = '';
   function hud(dt) {
     $('sc').textContent = `${M.score[0]} : ${M.score[1]}`; const lim = M.half * 2700, c = Math.min(M.clock, lim), ex = M.clock > lim ? `+${Math.floor((M.clock - lim) / 60) + 1}` : ''; $('clock').textContent = `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(Math.floor(c % 60)).padStart(2, '0')}`; $('half').textContent = (M.half === 1 ? '1st' : '2nd') + (ex ? ' ' + ex : '');
     plate('me', M.ctrl); $('me').querySelector('.st i').style.width = M.ctrl.stam * 100 + '%'; const ch = M.charge; $('pw').style.visibility = ch ? 'visible' : 'hidden'; if (ch) $('pw').firstChild.style.width = clamp(ch.t / (ch.k === 'shoot' ? PHYS.chargeShot : PHYS.chargePass), 0, 1) * 100 + '%';
-    const o = M.ball.owner && M.ball.owner.team === 1 ? M.ball.owner : lastOpp || M.players[20]; lastOpp = o; plate('op', o); radar(); if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
+    const o = M.ball.owner && M.ball.owner.team === 1 ? M.ball.owner : lastOpp || M.players[20]; lastOpp = o; plate('op', o); $('radar').style.opacity = M.ball.z > 22 ? .55 : 1; radar(); if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
     const s = M.phase === 'set' && M.sp.team === 0 ? HELPS[M.sp.type] || HELP : M.attackMode() ? HELP : HELPD, key = s[0][1] + s.length; if (key !== hudKey) { hudKey = key; $('hint').innerHTML = s.map(([a, b]) => `<div><kbd>${a}</kbd> ${b}</div>`).join(''); }
   }
 
@@ -102,7 +103,7 @@
   function tick(dt) { // advance and draw by dt seconds; also used by the automated tests
     gamepad(); const menu = mode !== 'match', stop = paused || !$('stats').hidden;
     if (rep) { if (!paused) rep.i += dt * 60 * .62; if (rep.i >= rep.f.length - 1) endReplay(); else { const f = rep.f[rep.i | 0]; if (f.goal && !rep.hit) { rep.hit = true; R.hitNet(f.ball.x, f.ball.z); } R.draw({ ...f, view: 'replay', gx: rep.gx, k: rep.i % 1 }, paused ? 0 : dt * .62); return; } }
-    if (!stop) { acc += Math.min(dt, .1) * (menu ? 1 : PACE[opt.pace][1]); while (acc >= DT) { acc -= DT; M.step(DT, menu ? {} : input()); if (!menu) record(); events(); if (M.phase === 'half' || M.phase === 'full') { if (menu) demo(); acc = 0; break; } } }
+    if (!stop) { acc += Math.min(dt, .1) * (menu ? 1 : PACE[opt.speed][1]); while (acc >= DT) { acc -= DT; M.step(DT, menu ? {} : input()); if (!menu) record(); events(); if (M.phase === 'half' || M.phase === 'full') { if (menu) demo(); acc = 0; break; } } }
     if (!menu && !stop && repAt && M.t > repAt && M.phase === 'goal') { beginReplay(); if (rep) return; } if (!menu && M.phase !== 'goal') $('goal').hidden = true;
     const danger = clamp((Math.abs(M.ball.x) - 22) / 30, 0, 1); R.excite = lerp(R.excite, M.phase === 'goal' ? 1 : danger * .45, 1 - Math.exp(-3 * dt)); if (!menu && !stop && (hintT += dt) > .3) { hintT = 0; snd.setCrowd(.22 + danger * .5 + (M.phase === 'goal' ? .6 : 0)); }
     const set = !menu && M.phase === 'set' && M.sp.team === 0 && !M.sp.taken ? M.sp : null; R.draw({ players: M.players, ball: M.ball, ctrl: menu ? null : M.ctrl, holder: holder(), set, wide: M.phase === 'set' && M.sp.type === 'corner', k: acc / DT, view: menu ? 'menu' : null }, stop ? 0 : dt); if (!menu) hud(stop ? 0 : dt);
@@ -112,9 +113,11 @@
   $('go').onclick = () => { snd.start(); toMenu('pick'); }; $('back').onclick = () => toMenu('title'); $('kick').onclick = () => { snd.start(); start(); }; $('resume').onclick = togglePause; $('quit').onclick = $('sMenu').onclick = () => toMenu('pick'); $('pPic').onclick = $('oPic').onclick = picture;
   $('sNext').onclick = () => { if (M.phase === 'half') { M.secondHalf(); rec = []; show(''); snd.whistle(1); } else start(); };
   $('oLen').onclick = () => { opt.len = (opt.len + 1) % LEN.length; save(); drawPick(); }; $('oLev').onclick = () => { opt.lev = (opt.lev + 1) % 3; save(); drawPick(); };
-  $('oPace').onclick = () => { opt.pace = 1 - opt.pace; save(); drawPick(); };
+  $('oCam').onclick = () => { opt.close = 1 - opt.close; R.close = !!opt.close; save(); drawPick(); };
+  document.querySelectorAll('.ver').forEach(e => e.textContent = VERSION);
+  $('oPace').onclick = () => { opt.speed = 1 - opt.speed; save(); drawPick(); };
   $('vs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, d } = b.dataset, o = k === 'a' ? 'b' : 'a'; do opt[k] = (opt[k] + +d + 8) % 8; while (opt[k] === opt[o]); save(); drawPick(); $('vs').querySelector(`[data-k=${k}][data-d="${d}"]`).focus(); snd.blip(1); };
   document.querySelectorAll('[data-act=sound]').forEach(b => b.onclick = sound);
-  const boot = () => { try { R = new Renderer($('c')); R.retro = opt.retro; R.resize(); demo(); show('title'); addEventListener('resize', () => R.resize()); window.GHF = { tick, get M() { return M; }, R, get rep() { return rep; }, get mode() { return mode; } }; requestAnimationFrame(loop); } catch (e) { $('err').textContent = 'The 3D view could not start. This game needs WebGL turned on in the browser. (' + e.message + ')'; } };
+  const boot = () => { try { R = new Renderer($('c')); R.retro = opt.retro; R.close = !!opt.close; R.resize(); demo(); show('title'); addEventListener('resize', () => R.resize()); window.GHF = { tick, get M() { return M; }, R, get rep() { return rep; }, get mode() { return mode; } }; requestAnimationFrame(loop); } catch (e) { $('err').textContent = 'The 3D view could not start. This game needs WebGL turned on in the browser. (' + e.message + ')'; } };
   Promise.race([document.fonts?.load('40px "Changa One"').catch(() => { }), new Promise(r => setTimeout(r, 1500))]).then(boot);
 }
