@@ -163,8 +163,9 @@ class Match {
     else if (this.phase === 'play') {
       if (b.owner && b.owner.team === 0 && !b.owner.gk) this.ctrl = b.owner;
       if (edge('switch') && !(b.owner && b.owner.team === 0)) {
-        const l = this.near[0].filter(e => !e.p.gk && e.p !== this.ctrl); if (l[0]) this.ctrl = l[0].p;
-      }
+        const l = this.defenders(), again = this.t - (this.lastQ ?? -9) < 1.2; this.tried = again ? [...this.tried, this.ctrl] : [this.ctrl]; let n = l.slice(0, 4).find(e => !this.tried.includes(e.p)); if (!n) { this.tried = [this.ctrl]; n = l.find(e => e.p !== this.ctrl); }   // tapping again walks through the nearest four
+        if (n) this.ctrl = n.p; this.lastQ = this.t; this.swCd = 1.6;
+      } else { this.swCd = Math.max(0, (this.swCd || 0) - dt); this.keepUseful(dt); }
       if (this.ctrl.off || (this.ctrl.gk && b.owner !== this.ctrl)) this.ctrl = (this.near[0].find(e => !e.p.gk) || { p: this.players[9] }).p;
     }
     const kinds = ['pass', 'through', 'loft', 'shoot'];
@@ -455,7 +456,13 @@ class Match {
     if (this.human && tm === 0 && this.pass.to && !this.pass.to.gk) this.ctrl = this.pass.to;
     if (this.human && tm === 1 && this.pass.to) this.autoSwitch(1.2);
   }
-  autoSwitch(margin) { const l = this.near[0].filter(e => !e.p.gk), me = l.find(e => e.p === this.ctrl); if (l[0] && (!me || me.t > l[0].t + margin)) this.ctrl = l[0].p; }
+  // defenders in order of usefulness: soon at the ball, and between it and our goal
+  defenders() { const b = this.ball, f = this.dir[0]; return this.near[0].filter(e => !e.p.gk && e.p.st !== 'fall').map(e => ({ p: e.p, s: e.t + (f * e.p.x > f * b.x + .5 ? .9 : 0) })).sort((a, c) => a.s - c.s); }
+  keepUseful(dt) {   // the opponent has the ball and our man is out of it: hand over, but never in the middle of a challenge
+    const b = this.ball, c = this.ctrl; if (!b.owner || b.owner.team !== 1 || b.owner.gk) { this.idle = 0; return; }
+    const l = this.defenders(), me = l.findIndex(e => e.p === c), d = hyp(c.x - b.x, c.z - b.z); const lost = l[0] && (me < 0 || (d > 5 && l[me].s > l[0].s + .75)); this.idle = lost ? (this.idle || 0) + dt : 0; if (this.idle > .35 && this.swCd <= 0) { this.ctrl = l[0].p; this.swCd = 1.1; this.idle = 0; }
+  }
+  autoSwitch(margin) { if (this.swCd > 0) return; const l = this.defenders(), me = l.find(e => e.p === this.ctrl); if (l[0] && l[0].p !== this.ctrl && (!me || me.s > l[0].s + margin)) { this.ctrl = l[0].p; this.swCd = 1.1; } }
   shoot(p, c, mx, mz, L, header) {
     const b = this.ball, tm = p.team, d = this.dir[tm], gx = d * HL, dist = hyp(gx - b.x, b.z); this.markOffside(p);
     let az = c.aim !== undefined ? c.aim : Math.abs(c.mz) > .25 ? Math.sign(c.mz) * 2.75 : (this.gkOf(1 - tm).z > b.z * .2 ? -1 : 1) * 1.7;
@@ -525,7 +532,8 @@ class Match {
       jump(); w.h = Math.atan2(-w.z, d * HL - w.x);
       if (user ? cmd.k === 'shoot' : ox > HL - 17 && Math.abs(w.z) < 13) this.shoot(w, { k: 'shoot', pw: .3 + this.rnd() * .4, ai: !user, aim: user ? undefined : this.gauss() * 3.4, mx: d, mz: user ? cmd.mz : 0 }, d, 0, 1, true);
       else {
-        const to = user || ox > -20 ? this.receiver(w, user && hyp(cmd.mx, cmd.mz) > .3 ? cmd.mx : d, user ? cmd.mz : this.gauss(), .15, 'pass') : null; let tx = to ? to.x : w.x + d * 22, tz = to ? to.z : w.z + Math.sign(w.z || 1) * 9; const D = hyp(tx - b.x, tz - b.z) || 1, T = clamp(D / 11, .6, 1.7);
+        const to = user || ox > -20 ? this.receiver(w, user && hyp(cmd.mx, cmd.mz) > .3 ? cmd.mx : d, user ? cmd.mz : this.gauss(), .15, 'pass') : null; let tx = to ? to.x : w.x + d * 22, tz = to ? to.z : w.z + Math.sign(w.z || 1) * 9; if (!user && ox < -HL + 12 && this.rnd() < .5) { tx = -d * (HL + 5); tz = Math.sign(w.z || this.gauss()) * (9 + this.rnd() * 8); }   // under pressure, head it behind for a corner
+        const D = hyp(tx - b.x, tz - b.z) || 1, T = clamp(D / 11, .6, 1.7);
         this.release(w, (tx - b.x) / T, (.3 - b.y + PHYS.gravity * T * T / 2) / T, (tz - b.z) / T); this.pass = { team: w.team, to, age: 0 }; if (this.human && w.team === 0 && to && !to.gk) this.ctrl = to;
       } return;
     }
@@ -535,7 +543,7 @@ class Match {
     let ok = same && !this.pass.shot ? clamp(1.25 - rel * .02 + p.dri * .12, .6, 1) : clamp(1.0 - rel * .06, .06, 1);
     if (this.rnd() < ok) return this.gain(p, true);
     b.tried[p.id] = this.t + .45;
-    if (this.rnd() < .55) { const k = b.shot ? .35 : .4; if (this.offs.includes(p)) return this.offsideAt(p); this.offs = []; const goalside = this.inBox(tm, b.x, b.z, 4) && this.rnd() < .5; b.vx = goalside ? b.vx * .5 : -b.vx * k * this.rnd() + this.gauss() * 4; b.vz = b.vz * k + this.gauss() * 5; b.vy = 1 + this.rnd() * 3; b.last = p; b.curl = 0; this.pass = null; b.shot = null; this.emit('kick', { pow: 8 }); this.predict(); }
+    if (this.rnd() < .55) { const k = b.shot ? .35 : .4; if (this.offs.includes(p)) return this.offsideAt(p); this.offs = []; const goalside = this.inBox(tm, b.x, b.z, 4) && this.rnd() < .5; b.vx = goalside ? b.vx * .5 - this.dir[tm] * 3 : -b.vx * k * this.rnd() + this.gauss() * 4; b.vz = b.vz * k + this.gauss() * 5; b.vy = 1 + this.rnd() * 3; b.last = p; b.curl = 0; this.pass = null; b.shot = null; this.emit('kick', { pow: 8 }); this.predict(); }
   }
   gkTouch(p, d, sp) {
     const b = this.ball, dv = p.st === 'dive', across = Math.abs(b.z - p.z), dx = Math.abs(b.x - p.x), sg = Math.sign(b.z - p.z);
@@ -547,7 +555,7 @@ class Match {
     this.offs = [];
     if (shot) this.emit('save', { team: p.team, p });
     if (sp > 21 || (sp > 14 && edge > .6) || (dv && edge > .6)) {
-      const out = this.dir[p.team]; b.last = p; b.vx = out * (2 + this.rnd() * 4) * (edge > .55 && this.rnd() < .65 ? -1.2 : 1); b.vz = sg * (4 + this.rnd() * 6); b.vy = 1.5 + this.rnd() * 3.5; b.curl = 0; b.shot = null; this.pass = null; p.noTouch = .5; this.predict(); this.emit('kick', { pow: 10 }); return true;
+      const out = this.dir[p.team]; b.last = p; b.vx = out * (2 + this.rnd() * 4) * (edge > .5 && this.rnd() < .8 ? -1.5 : 1); b.vz = sg * (4 + this.rnd() * 6); b.vy = 1.5 + this.rnd() * 3.5; b.curl = 0; b.shot = null; this.pass = null; p.noTouch = .5; this.predict(); this.emit('kick', { pow: 10 }); return true;
     }
     b.shot = null; this.gain(p, back); if (back && b.owner === p) { p.hold = 0; this.startKick(p, { k: 'loft', pw: .8, ai: true, mx: this.dir[p.team], mz: this.gauss() }); } else this.emit('catch', {}); return true;
   }

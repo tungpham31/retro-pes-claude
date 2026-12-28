@@ -1,0 +1,118 @@
+# Golden Hour Football: versions and gaps
+
+Names, clubs, badges, artwork, music and sounds are original. Camera, pitch, light, animation, screen layout,
+pace and physics are compared with the PES 6 clips linked in reference/match-reference.md and moved closer each version.
+(v1 and v2 were compared only with the written measurements, and v2 wrongly left the camera and layout out of scope.)
+
+## v1 (27 Dec 2026), copy in golden-hour-football-v1/
+Gaps found by playing it and filming 18 seconds of keyboard play:
+1. Midfield is scrappy: possession changes about every 5.5 s of play, 51 tackles a match.
+2. First touch barely depends on how hard the pass was.
+3. Kick error is mostly dice, not situation (balance, pressure, body angle, weaker foot).
+4. Shoulder contact ignores strength.
+5. Almost no corners (0.1 a match).
+6. The ball is hard to pick out.
+7. No way to slow down and shield the ball.
+8. Default speed was the slower one.
+
+## v2 (27 Dec 2026), copy in golden-hour-football-v2/
+Fixed: 2, 3, 4, 6, 7 (hold E), 8 (Quick is the default). Better, not finished: 1 (6.0 s, 39 tackles), 5 (1.2 corners).
+Also new: version number on the title and pause screens, Close or Wide camera, radar fades when play is under it.
+Gaps for v3:
+1. Possession still changes hands too often; team-mates need to offer easier short passes.
+2. Few chances: about 9 shots a match between both teams. Wing play and crosses are rare.
+3. Too many fouls (about 6) for a short match; the computer slides too readily.
+4. Turning and kicking animations are simple; a sharp turn does not show the planted foot.
+5. Free kicks have no control over curl.
+
+Visual gaps in v2, seen beside frames from the main match clip (2:56 to 9:29):
+6. Lens too wide: players shrink sharply with distance. The clip is flat, from far away.
+7. Grass far too bright, stripes one way only; the clip has a muted check and roof shadows.
+8. Clock and score together at top left; the clip has the clock left and the score right.
+9. No name above the active player, and no pointer when that player is off screen.
+10. Radar too big. Heads too large (about 6 heads tall, not 7.5).
+
+## v3 (27 Dec 2026), copy in golden-hour-football-v3/
+Fixed: visual gaps 6 to 10, fouls (1.4 a match), free kick curl (hold back while shooting), leaning into turns.
+Better, not finished: possession changes every 6.5 s (v2: 6.0), tackles 32 (39). Chances flat: 9.3 shots (v2: 8.8).
+Gaps for v4:
+1. Chances and crosses are still too rare.
+2. Defenders bunch in midfield; in the clip the back line holds its shape better.
+3. No referee on the pitch.
+4. Free kicks and corners use the normal camera; the clip drops low behind the taker.
+5. Kits and faces are plainer than the clip; no fabric folds.
+6. Goal celebration has no close-up.
+
+## v4 (27 Dec 2026), copy in golden-hour-football-v4/
+Fixed: 3 (referee follows play), 4 (low camera for your free kicks near goal, corners and penalties; left and right pick the corner),
+6 (scorer close-up with name). Better, not finished: 2 (the back line holds together more), possession 7.2 s (v3: 6.5).
+Chances (1): the number did not rise (8.5 shots a match, v3: 9.3), but more come from inside 18 m: 34 of 58 in a six-match
+sample, against 19 of 47 before the change. Attackers now win some crosses (8 of 41, was 7 of 35).
+Gaps for v5:
+1. Still too few shots and crosses that reach a team-mate.
+2. Close-ups show how simple the bodies are: shirt hem cuts into the shorts, plain faces, blocky boots. The clip has fabric folds.
+3. The opponent's free kicks, corners and penalties still use the side camera.
+4. Too many throw-ins (about 14 a match).
+5. The referee shows no cards.
+
+Visual gaps in v4, seen beside frames from the main match clip (3:06 to 3:20, 11:48 to 12:02):
+6. The clip's players have smooth bodies, loose sleeves, painted cloth folds, short hair, and a name above the shirt number.
+7. The clip's scorer close-up is framed waist-up, with a strip giving position, number and goals today.
+
+## v5 (27 Dec 2026), copy in golden-hour-football-v5/
+Fixed: 2 and 6 (smooth bodies, shirt hem over the shorts, folds, names on shirts, painted faces, hair, ears, rounded boots).
+Better, not finished, measured over 32 computer v computer matches: shots 9.7 a match (v4: 8.4), throw-ins 11.9 (14.9).
+Crosses that reach a team-mate: 12 of 53 in a six-match sample (v4: 8 of 41), so little real change.
+Gaps for v6:
+1. Chances are still low, and most crosses are lost.
+2. The computer's free kicks, corners and penalties still use the side camera.
+3. Scorer close-up shows the whole body and only a name; the clip is tighter and shows more.
+4. The referee shows no cards.
+5. Running and turning animation is one cycle at different speeds; the clip has separate jog, sprint and turn moves.
+
+## v6 (27 Dec 2026), copy in golden-hour-football-v6/
+Fixed: 2 (low camera for both teams' set pieces), 3 (tight scorer close-up with number, position and goals today),
+4 (referee close-up with the card), 5 (separate jog and sprint strides, lean and planted leg in turns, sitting back to brake).
+Crosses (1): NOT improved. From 240 identical wide positions v6 gives 85 headers at goal and 14 goals; v5 gave 92 and 20.
+An early test seemed to show keepers collecting nearly every cross in v5, but its starting positions were wrong.
+So the delivery already worked; what is missing is the build-up that gets a player wide with team-mates in the box.
+Corners: defenders now win more of them (attackers head at goal from 69 of 240, v5: 110), but goals rose to 15 (v5: 9).
+Shots in a computer v computer match: 10.0 (v5: 9.7), within the noise.
+Gaps for v7:
+1. Chances from open play are still low; the computer rarely works the ball wide enough to cross.
+2. Goalkeepers have one dive; the clip shows low, high and at-the-feet saves.
+3. League and Cup final are hard for a simple scripted player (2 and 1 wins in 10).
+4. Crowd is static in close-ups.
+
+v6 was checked against the written reference notes only; the clips could not be opened (the owner's computer was offline).
+
+## v7 (27 Dec 2026), copy in golden-hour-football-v7/
+Fixed: 2 (low, high and at-the-feet saves, timed to the shot). Improved: 1, shots 12.6 a match over 32 computer v computer
+matches (v6: 10.0) and tackles 22 (28), from quicker decisions on the ball and fewer passes cut out.
+Goalkeepers rebalanced. Unopposed shots aimed near a corner, share scored (150 each): from 11 m 57% (v6: 9%), 16 m 15% (10%),
+22 m 10% (74%). In v6 long shots were far too easy and close ones nearly impossible.
+Difficulty (3): the scripted player now wins 8 of 10 on Friendly (v6: 3). League is softer, 1.0 goals conceded (1.6), but still
+2 wins in 10. Cup final unchanged.
+Also: match logic runs about 1.5 times faster, which leaves more room for a smooth picture.
+Gaps for v8:
+1. Compare v6 and v7 with the clips themselves once they can be opened.
+2. Crowd is static in close-ups.
+3. League may still be hard; needs a person's opinion.
+4. Few corners (about 1 a match).
+5. Player switching has not been checked against how the clip behaves.
+
+## v8 (27 Dec 2026), copy in golden-hour-football-v8/
+Fixed: 2 (3D supporters in the front rows who bob, raise their arms, wave flags and flash cameras), 4 (corners 2.2 a match over
+32 computer v computer matches, v7: 0.8), 5 in part (player switching, below). New near-side stand, seen only in low cameras, so
+corners from the far side no longer look out at an empty horizon.
+Switching: when the computer has the ball, the man you control is now the nearest to it 66% of the time (v7: 39%), more than 15 m
+away 8% (19%), goal side 50% (26%). It hands over by itself if your man is out of the play for a third of a second, never within
+5 m of the ball. Tapping Q again walks through the nearest four.
+Scripted player, 10 matches each (win/draw/loss): Friendly 7/3/0, League 4/2/4, Cup final 2/2/6. v7: 8/1/1, 2/3/5, 1/1/8. Small samples.
+Computer v computer goals 1.8 a match (v7: 2.6), shots level at 12.4.
+Gaps for v9:
+1. Compare v6 to v8 with the clips themselves. Not possible again this time (the owner's computer was offline).
+2. Goals a match dropped; check whether it is chance or the new clearances.
+3. Players look plain in close-ups: blank faces, bare sleeves, a hard join between shirt and shorts.
+4. League still needs a person's opinion.
+5. Never tried on a real Mac graphics card; the 3D crowd adds drawing work.
