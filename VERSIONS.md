@@ -287,3 +287,15 @@ the owner's keys: S short pass, A long pass (cross), Q through ball, D shoot, Sp
 Defending: S close down, A slide tackle, D team-mate presses, Q change player, W goalkeeper out. W still works as a spare through ball. E, Shift and Esc as before.
 Q is judged once, when pressed. For a quarter of a second after the ball changes hands it neither plays a through ball nor changes player, and a Q held while losing the ball does nothing.
 Checks (newkeys.js): every key with and without the ball, Q 3, 10 and 25 frames after a change of possession, set-piece hints, a full match and online matches, no page errors.
+
+## v22 (27 Dec 2026), copy in golden-hour-football-v22/
+the owner on v21: ball too small, "make the ball a bit bigger, check the footage"; player change in defence should be more assisted.
+Ball, drawn size only: measured again from the clip's own dots with the 4:3 stretch removed. On screen it is about 0.14 to 0.15 of a nearby player's height (players bent or running).
+v19 had 0.20, v21 about 0.126 (worked out from its radius), v22 has 0.158: a little over the clip, as asked. v20's note that true size matched the clip was wrong. White with dark patches, brighter, darker offset shadow.
+Player change (sim.js defenders, keepUseful): control moves by itself to the man best placed to stop the attack: goal side of the ball, or of the man about to get a pass, or able to cut it out.
+At once when a pass is played, otherwise after 0.2 s of being clearly better. Never out of a tackle, slower to leave a man you are steering at the ball. Q takes the next most useful man,
+and does nothing for 0.35 s after an automatic change.
+Checks (assist.js, 12 matches each, v21 then v22): you hold the best goal-side man 34% then 61% of the time, within 7 m and goal side when a pass arrives 32% then 44%,
+changes within half a second 0 in both, changes out of a challenge 0 in both, changes a match 26 then 125 (8-minute matches).
+Goals 2.0 and shots 12.1 a match between computer sides (16). Turning alone 0 of 60 lost. Full match and online: no page errors.
+Gaps for v23: kit colours paler than the clip, plain faces from the front, free-kick taker choice.

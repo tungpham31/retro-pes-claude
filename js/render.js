@@ -137,9 +137,10 @@ class Renderer {
   }
   hitNet(x, z) { const n = this.nets[x < 0 ? 0 : 1]; n.userData.k = 1; n.userData.z = z; }
   ballMesh() {
-    const t = this.tex(128, 64, (g, w, h) => { g.fillStyle = '#fffdf4'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8432c'; for (let i = 0; i < 4; i++) g.fillRect(i * 32 + 6, 24, 14, 16); g.fillStyle = '#23324f'; for (let i = 0; i < 4; i++) { g.fillRect(i * 32 + 20, 6, 10, 10); g.fillRect(i * 32 + 20, 48, 10, 10); } });
-    this.ball = this.mesh(new THREE.SphereGeometry(.115, 16, 12), new THREE.MeshLambertMaterial({ map: t, emissive: 0x4a4844 })); this.ball.castShadow = true;
-    this.blob = this.mesh(new THREE.CircleGeometry(.15, 14), new THREE.MeshBasicMaterial({ color: 0x15240f, transparent: true, opacity: .5, depthWrite: false }), 0, .02, 0); this.blob.rotation.x = -Math.PI / 2;
+    const t = this.tex(256, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b2036';   // dark five-sided patches in two staggered rings, one on each pole
+      const patch = (x, y, a, b, up) => { for (const o of [-w, 0, w]) { g.beginPath(); for (let k = 0; k < 5; k++) { const q = k / 5 * Math.PI * 2 + (up ? -1 : 1) * Math.PI / 2; g.lineTo(x + o + Math.cos(q) * a, y + Math.sin(q) * b); } g.fill(); } }; for (let i = 0; i < 5; i++) { patch(i * w / 5, h * .35, 14, 12, true); patch((i + .5) * w / 5, h * .65, 14, 12, false); } g.fillRect(0, 0, w, 9); g.fillRect(0, h - 9, w, 9); });
+    this.ball = this.mesh(new THREE.SphereGeometry(.145, 16, 12), new THREE.MeshLambertMaterial({ map: t, emissive: 0x5c5c5c })); this.ball.castShadow = true;
+    this.blob = this.mesh(new THREE.CircleGeometry(.19, 14), new THREE.MeshBasicMaterial({ color: 0x10190c, transparent: true, opacity: .62, depthWrite: false }), 0, .02, 0); this.blob.rotation.x = -Math.PI / 2;
   }
   marker() {
     const g = this.mark = new THREE.Group(); this.scene.add(g); const m = new THREE.MeshBasicMaterial({ color: 0xffe14a, fog: false });
@@ -225,7 +226,7 @@ class Renderer {
   draw(f, dt) {
     this.t += dt; const k = f.k ?? 1, b = f.ball, bx = lerp(b.ox, b.x, k), by = lerp(b.oy, b.y, k), bz = lerp(b.oz, b.z, k);
     f.players.forEach((p, i) => { const m = this.men[i]; m.root.visible = !p.off; if (p.off) return; m.root.position.set(lerp(p.ox, p.x, k), lerp(p.oy, p.y, k), lerp(p.oz, p.z, k)); p.eye = f.holder === i ? p.h : Math.hypot(b.x - p.x, b.z - p.z) > .8 ? Math.atan2(b.z - p.z, b.x - p.x) : undefined; this.pose(m, f.sad === p ? { ...p, vx: 0, vz: 0, st: 'sad' } : p, f.holder === i, this.t); const sh = this.night ? 1 : p.z > 24 || p.x > 37 ? .66 : 1; m.sh = lerp(m.sh ?? sh, sh, .15); m.mesh.material.color.setScalar(m.sh); });
-    this.referee(b, dt, f.view); this.ball.position.set(bx, Math.max(by, .115), bz); const v = hyp(b.vx, b.vz); if (v > .2) this.ball.rotateOnWorldAxis(new THREE.Vector3(b.vz / v, 0, -b.vx / v), v * dt / .115); this.blob.position.set(bx, .025, bz); this.blob.scale.setScalar(1 + by * .12);
+    this.referee(b, dt, f.view); this.ball.position.set(bx, Math.max(by, .11) + .035, bz); const v = hyp(b.vx, b.vz); if (v > .2) this.ball.rotateOnWorldAxis(new THREE.Vector3(b.vz / v, 0, -b.vx / v), v * dt / .145); this.blob.position.set(bx + (this.night ? 0 : .07 + by * .1), .025, bz + (this.night ? 0 : .03)); this.blob.scale.setScalar(1 + by * .12); this.blob.material.opacity = .62 / (1 + Math.max(0, by - .11) * .25);
     const c = f.ctrl; const markOn = !!c && (!f.view || f.view === 'low'); this.mark.visible = markOn && f.view !== 'low'; if (markOn) { this.mark.position.set(lerp(c.ox, c.x, k), 0, lerp(c.oz, c.z, k)); this.arrow.position.y = 2.65 + c.y + Math.sin(this.t * 6) * .07; this.arrow.rotation.y = this.t * 2; }
     const s = f.set; this.aim.visible = !!s; if (s) { this.aim.position.set(s.x + Math.cos(s.a) * 2.2, .08, s.z + Math.sin(s.a) * 2.2); this.aim.rotation.y = Math.PI / 2 - s.a; }
     this.nearSide.visible = !!f.view && f.view !== 'menu'; 

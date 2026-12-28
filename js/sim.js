@@ -184,10 +184,10 @@ class Match {
     if (this.phase === 'set' && this.sp.team === tm) me.ctrl = this.sp.taker;
     else if (this.phase === 'play') {
       if (b.owner && b.owner.team === tm && !b.owner.gk) me.ctrl = b.owner;
-      if (edge('switch') && !(b.owner && b.owner.team === tm)) {
+      if (edge('switch') && !(b.owner && b.owner.team === tm) && this.t - (me.autoT ?? -9) > .35) {   // the game has only just moved you: this press wanted the same thing
         const l = this.defenders(tm), again = this.t - (me.lastQ ?? -9) < 1.2; me.tried = again ? [...me.tried, me.ctrl] : [me.ctrl]; let n = l.slice(0, 4).find(e => !me.tried.includes(e.p)); if (!n) { me.tried = [me.ctrl]; n = l.find(e => e.p !== me.ctrl); }   // tapping again walks through the nearest four
-        if (n) me.ctrl = n.p; me.lastQ = this.t; me.swCd = 1.6;
-      } else { me.swCd = Math.max(0, (me.swCd || 0) - dt); this.keepUseful(tm, dt); }
+        if (n) me.ctrl = n.p; me.lastQ = this.t; me.swCd = 2;
+      } else { me.swCd = Math.max(0, (me.swCd || 0) - dt); this.keepUseful(tm, dt, this.replan === tm); if (this.replan === tm) this.replan = -1; }
       if (me.ctrl.off || (me.ctrl.gk && b.owner !== me.ctrl)) me.ctrl = (this.near[tm].find(e => !e.p.gk) || { p: this.players[tm * 11 + 9] }).p;
     }
     const kinds = ['pass', 'through', 'loft', 'shoot'];
@@ -488,15 +488,27 @@ class Match {
       this.pass = { team: tm, to, age: 0 };
     }
     if (this.hum[tm] && this.pass.to && !this.pass.to.gk) this.me[tm].ctrl = this.pass.to;
-    if (this.hum[1 - tm] && this.pass.to) this.autoSwitch(1 - tm, 1.2);
+    if (this.hum[1 - tm] && this.pass.to) this.replan = 1 - tm;
   }
   // defenders in order of usefulness: soon at the ball, and between it and our goal
-  defenders(tm) { const b = this.ball, f = this.dir[tm]; return this.near[tm].filter(e => !e.p.gk && e.p.st !== 'fall').map(e => ({ p: e.p, s: e.t + (f * e.p.x > f * b.x + .5 ? .9 : 0) })).sort((a, c) => a.s - c.s); }
-  keepUseful(tm, dt) {   // the opponent has the ball and our man is out of it: hand over, but never in the middle of a challenge
-    const u = this.me[tm], b = this.ball, c = u.ctrl; if (!b.owner || b.owner.team === tm || b.owner.gk) { u.idle = 0; return; }
-    const l = this.defenders(tm), me = l.findIndex(e => e.p === c), d = hyp(c.x - b.x, c.z - b.z); const lost = l[0] && (me < 0 || (d > 5 && l[me].s > l[0].s + .75)); u.idle = lost ? (u.idle || 0) + dt : 0; if (u.idle > .35 && u.swCd <= 0) { u.ctrl = l[0].p; u.swCd = 1.1; u.idle = 0; }
+  // who can do most about the attack, best first: whoever cuts out the pass, or gets goal side of the ball or of the man about to receive it
+  defenders(tm) {
+    const b = this.ball, f = this.dir[tm], o = b.owner, th = this.pass && this.pass.team !== tm && this.pass.to && !o ? this.near[1 - tm].find(e => e.p === this.pass.to) : null;
+    let X = b.x, Z = b.z; if (o) { X += o.vx * .35; Z += o.vz * .35; } else if (th) { X = th.q.x; Z = th.q.z; } const gx = -f * HL - X, l = hyp(gx, Z) || 1, k = Math.min(l * .5, o ? 2 : 1.2), bx = X + gx / l * k, bz = Z - Z / l * k;   // the spot to stand on
+    return this.near[tm].filter(e => !e.p.gk && e.p.st !== 'fall').map(e => { const p = e.p; if (!o && !th) return { p, s: e.t };
+      const run = hyp(bx - p.x - p.vx * .2, bz - p.z - p.vz * .2) / this.top(p, true) + clamp(f * (p.x - X) / 4, 0, 1) * 1.1; return { p, s: th && e.t < th.t - .1 ? Math.min(run, e.t * .6 - .2) : run }; }).sort((a, c) => a.s - c.s);
   }
-  autoSwitch(tm, margin) { const u = this.me[tm]; if (u.swCd > 0) return; const l = this.defenders(tm), me = l.find(e => e.p === u.ctrl); if (l[0] && l[0].p !== u.ctrl && (!me || me.s > l[0].s + margin)) { u.ctrl = l[0].p; u.swCd = 1.1; } }
+  // without the ball, control moves by itself to the man best placed to stop the attack: at once when a pass is played, otherwise when he has been
+  // clearly better for a moment. Never out of a tackle, and the harder you are working with your man, the longer you keep him
+  keepUseful(tm, dt, now) {
+    const u = this.me[tm], b = this.ball, c = u.ctrl, inp = u.prevIn; if (b.owner ? b.owner.team === tm || b.owner.gk : this.pass && (this.pass.team === tm || !this.pass.to)) { u.idle = 0; return; }
+    if (c.st !== 'run' || c.jab > 0 || c.lean > .3) { if (c.st !== 'fall' && !c.off) { u.idle = 0; return; } }
+    const l = this.defenders(tm); if (!l[0] || l[0].p === c) { u.idle = 0; return; }
+    const me = l.find(e => e.p === c), d = hyp(c.x - b.x, c.z - b.z), beaten = this.dir[tm] * (c.x - b.x) > 1.5, gap = me ? me.s - l[0].s : 9, m = hyp(inp.mx || 0, inp.mz || 0);
+    const at = d < 9 && (inp.pass || (m > .3 && ((b.x - c.x) * inp.mx + (b.z - c.z) * inp.mz) / (m * (d || 1)) > .5)); let need = .5; if (at && !beaten) need += d < 4 ? 1.1 : .45;
+    if (me && d < 2 && !beaten || gap < need || u.swCd > 0 && gap < (u.swCd > 1.2 || u.swCd > .4 && u.swCd <= .9 ? 9 : 1.6)) { u.idle = 0; return; }
+    if (u.idle0 !== l[0].p.id) { u.idle0 = l[0].p.id; u.idle = 0; } u.idle = (u.idle || 0) + dt; if (now || u.idle > .2) { u.ctrl = l[0].p; u.swCd = .9; u.idle = 0; u.autoT = this.t; }
+  }
   shoot(p, c, mx, mz, L, header) {
     const b = this.ball, tm = p.team, d = this.dir[tm], gx = d * HL, dist = hyp(gx - b.x, b.z); this.markOffside(p);
     let az = c.aim !== undefined ? c.aim : Math.abs(c.mz) > .25 ? Math.sign(c.mz) * 2.75 : (this.gkOf(1 - tm).z > b.z * .2 ? -1 : 1) * 1.7;
@@ -548,7 +560,7 @@ class Match {
     if (this.pass && this.pass.team === p.team && b.last && b.last !== p && !this.pass.shot) this.stats[p.team].passOk++;
     if (b.owner && b.owner.team !== p.team) { b.owner.noTouch = .5; b.owner.kick = null; }
     const was = b.last && b.last.team !== p.team; if (footed && !b.owner) { const inc = hyp(b.vx - p.vx, b.vz - p.vz), k = clamp((PHYS.touchBase + Math.max(0, inc - PHYS.touchEasy) * PHYS.touchFast) * (1.7 - p.dri), 0, .8); b.vx = p.vx + (b.vx - p.vx) * k; b.vz = p.vz + (b.vz - p.vz) * k; b.vy *= .2; } if (footed && !b.owner && hyp(b.vx - p.vx, b.vz - p.vz) < 40 && p.st === 'run') p.trap = .26; p.touch = .1; p.quick = false; b.owner = p; b.last = p; b.curl = 0; this.pass = null; p.thinkT = this.cpu(p.team) ? this.level.think * .55 : .08; p.footed = footed; p.dx = Math.cos(p.h); p.dz = Math.sin(p.h);
-    const me = this.me[p.team], op = 1 - p.team; if (this.hum[p.team]) { if (!p.gk) me.ctrl = p; if (me.buffer) { const c = me.buffer; me.buffer = null; this.startKick(p, c); } } if (this.hum[op]) { this.me[op].buffer = null; if (was) this.autoSwitch(op, .8); }
+    const me = this.me[p.team], op = 1 - p.team; if (this.hum[p.team]) { if (!p.gk) me.ctrl = p; if (me.buffer) { const c = me.buffer; me.buffer = null; this.startKick(p, c); } } if (this.hum[op]) { this.me[op].buffer = null; if (was) this.replan = op; }
   }
   contacts(dt) {
     const b = this.ball; if (b.owner) { const o = b.owner, od = hyp(b.x - o.x, b.z - o.z); if (od > 1 && b.y < .9) for (const p of this.players) if (p.team !== o.team && !p.off && p.noTouch <= 0 && p.st === 'run' && hyp(b.x - p.x, b.z - p.z) < Math.min(.7, od - .2)) { if (p.gk) p.footed = !this.inBox(p.team, b.x, b.z); this.emit('tackle', {}); return this.gain(p, !p.gk || p.footed); } return; } const sp = hyp(b.vx, b.vy, b.vz); b.tried ||= {};
