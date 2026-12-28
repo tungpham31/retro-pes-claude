@@ -36,7 +36,7 @@ class Match {
         spd: clamp(q + r() + (role[1] === 'M' || role === 'CF' ? .05 : 0), .3, 1), pas: clamp(q + r() + (i > 4 && i < 9 ? .06 : 0), .3, 1), sho: clamp(q + r() + att, .25, 1),
         dri: clamp(q + r() + att, .25, 1), tac: clamp(q + r() + def, .25, 1), air: clamp(q + r() + (role === 'CB' || role === 'CF' ? .1 : 0), .25, 1),
         foot: this.rnd() < .22 ? -1 : 1, str: clamp(q + r() + def, .25, 1), stam: 1, noTouch: 0, tackCd: 0, thinkT: 0, runT: 0, yellow: 0, off: false, kick: null, dx: 0, dz: 0, reactT: 0,
-        sx: 0, sz: 0, jump: 0, hold: 0, touch: 0, quick: false, wx: 0, wz: 0, runZ: 0, offT: 0, offX: 0, offZ: 0, kpow: 0, gotBall: false, hitMan: false, setThrow: false, footed: false, wall: false, close: false   // all fields up front keeps the engine fast
+        sx: 0, sz: 0, jump: 0, hold: 0, touch: 0, quick: false, cut: 0, wx: 0, wz: 0, runZ: 0, offT: 0, offX: 0, offZ: 0, kpow: 0, gotBall: false, hitMan: false, setThrow: false, footed: false, wall: false, close: false   // all fields up front keeps the engine fast
       });
     });
     this.ctrl = this.human ? this.players[9] : null;
@@ -193,7 +193,12 @@ class Match {
 
   // ---------- players ----------
   steer(p, tvx, tvz, dt, boost = 0) {   // players have weight: the faster they run, the longer a turn takes
-    const v0 = hyp(p.vx, p.vz), stopping = hyp(tvx, tvz) < v0 * .5, acc = boost || (stopping ? PHYS.brake : lerp(PHYS.accelSlow, PHYS.accelFast, clamp(v0 / 8, 0, 1))); p.wx = tvx; p.wz = tvz;
+    const b = this.ball, want = hyp(tvx, tvz), wx = tvx, wz = tvz;
+    if (b.owner === p && this.phase === 'play' && want > 1 && b.y < .9 && !(p.gk && !p.footed)) {   // turning with the ball out of reach: go and get it first, then cut
+      const dx = b.x + b.vx * .12 - p.x, dz = b.z + b.vz * .12 - p.z, d = hyp(dx, dz);
+      if (hyp(b.x - p.x, b.z - p.z) > PHYS.reach && (dx * tvx + dz * tvz) / (d * want || 1) < .8) { const v = Math.max(want, this.top(p, true)); tvx = dx / d * v; tvz = dz / d * v; }
+    }
+    const v0 = hyp(p.vx, p.vz), stopping = hyp(tvx, tvz) < v0 * .5, acc = boost || (stopping || (v0 > 1 && p.vx * tvx + p.vz * tvz < -.2 * v0 * want) ? PHYS.brake : lerp(PHYS.accelSlow, PHYS.accelFast, clamp(v0 / 8, 0, 1))); p.wx = wx; p.wz = wz;
     if (v0 > 3 && !stopping) { const c = 1 - (p.vx * tvx + p.vz * tvz) / (v0 * (hyp(tvx, tvz) || 1)), k = Math.max(0, 1 - Math.max(0, c - PHYS.turnFree) * PHYS.turnCost * dt); p.vx *= k; p.vz *= k; }
     let ax = tvx - p.vx, az = tvz - p.vz; const l = hyp(ax, az), m = acc * dt; if (l > m) { ax *= m / l; az *= m / l; } p.vx += ax; p.vz += az;
   }
@@ -497,10 +502,15 @@ class Match {
   dribble(o, dt) {   // the ball is never attached: it rolls freely and the runner touches it when it is in reach
     const b = this.ball; this.physics(b, dt); o.touch = (o.touch || 0) - dt; const dx = b.x - o.x, dz = b.z - o.z, d = hyp(dx, dz), s = hyp(o.vx, o.vz);
     if (d > PHYS.loseAt) { b.owner = null; o.kick = null; o.noTouch = 0; b.tried = {}; this.pass = null; this.traj = []; this.predict(); return; }
-    if (b.y > .9 || d > PHYS.reachTurn) return;
+    if (b.y > .9 || d > PHYS.cutReach) return;
     const w = hyp(o.wx || 0, o.wz || 0), moving = w > .6, ux = moving ? o.wx / w : Math.cos(o.h), uz = moving ? o.wz / w : Math.sin(o.h);
+    const bs = hyp(b.vx, b.vz);
+    if (moving && s > 1.2 && d < PHYS.cutReach && ((o.vx * ux + o.vz * uz) / s < .8 || (o.cut > 0 && (b.vx * ux + b.vz * uz) < bs * .85))) {   // cutting: the foot stays with the ball and drags it round until the body has turned
+      const T = PHYS.cutTime, gx = o.x + o.vx * T + ux * PHYS.cutLead, gz = o.z + o.vz * T + uz * PHYS.cutLead; let ax = (gx - b.x) / T - b.vx, az = (gz - b.z) / T - b.vz; const l = hyp(ax, az), m = PHYS.cutPull * dt; if (l > m) { ax *= m / l; az *= m / l; } b.vx += ax; b.vz += az; b.vy = Math.min(b.vy, 0); b.curl = 0; b.last = o; if (!(o.cut > 0)) this.emit('touch', {}); o.cut = .12; o.touch = .06; o.quick = false; return;
+    }
+    o.cut = Math.max(0, (o.cut || 0) - dt); if (d > PHYS.reachTurn) return;
     const turn = moving && hyp(b.vx, b.vz) > 1 && (b.vx * ux + b.vz * uz) / hyp(b.vx, b.vz) < .85, behind = dx * ux + dz * uz < .12; if (d > PHYS.reach && !turn) return; if (o.touch > 0 && !((turn || behind) && o.touch < .3 && !o.quick)) return;
-    const f = o.spr ? 1 : clamp((s - 4.5) / 3, 0, .6), T = s < 1 ? .2 : o.close ? PHYS.touchClose : lerp(PHYS.touchJog, PHYS.touchSprint, f), lead = o.close ? PHYS.leadClose : lerp(PHYS.leadJog, PHYS.leadSprint, f), e = (1.05 - o.dri) * f * .5;
+    const f = o.spr ? clamp((s - 1.5) / 4.5, .15, 1) : clamp((s - 4.5) / 3, 0, .6), T = s < 1 ? .2 : o.close ? PHYS.touchClose : lerp(PHYS.touchJog, PHYS.touchSprint, f), lead = o.close ? PHYS.leadClose : lerp(PHYS.leadJog, PHYS.leadSprint, f), e = (1.05 - o.dri) * f * .5;
     const gx = o.x + (o.vx * .6 + (moving ? o.wx : 0) * .4) * PHYS.withBall * T + ux * lead + this.gauss() * e, gz = o.z + (o.vz * .6 + (moving ? o.wz : 0) * .4) * PHYS.withBall * T + uz * lead + this.gauss() * e, slow = 1 + PHYS.rollDrag * T / 2;
     b.vx = (gx - b.x) / T * slow; b.vz = (gz - b.z) / T * slow; if (b.y < .3) b.vy = 0; else b.vy = Math.min(b.vy, 0); b.curl = 0; b.last = o; o.quick = o.touch > 0; o.touch = T * .9; if (f > .5) this.emit('touch', {});
   }
@@ -593,7 +603,7 @@ class Match {
       const s = Math.sign(b.x), att = this.dir[0] === s ? 0 : 1, f = clamp((s * HL - b.ox) / ((b.x - b.ox) || 1), 0, 1), z = lerp(b.oz, b.z, f), y = lerp(b.oy, b.y, f);
       if (Math.abs(z) < GW && y < GH) return this.goal(att, s);
       const lt = b.last ? b.last.team : 1 - att, sz = Math.sign(b.z) || 1; this.offs = [];
-      if (b.shot && Math.abs(b.z) < 9) this.emit('miss', { team: b.shot.p.team });
+      if (b.shot && Math.abs(b.z) < 9) this.emit('miss', { team: b.shot.p.team, p: b.shot.p });
       if (lt === att) { this.emit('out', { kind: 'goalkick', team: 1 - att }); this.stop(1.1, () => this.setPiece('goalkick', 1 - att, s * (HL - 5.5), sz * 5)); }
       else { this.stats[att].corners++; this.emit('out', { kind: 'corner', team: att }); this.stop(1.1, () => this.setPiece('corner', att, s * (HL - .4), sz * (HW - .4))); }
     } else if (Math.abs(b.z) > HW + BR) { const tm = b.last ? 1 - b.last.team : 0, x = clamp(b.x, -HL + 1.5, HL - 1.5), z = Math.sign(b.z) * (HW + .15); this.offs = []; this.emit('out', { kind: 'throwin', team: tm }); this.stop(.8, () => this.setPiece('throwin', tm, x, z)); }

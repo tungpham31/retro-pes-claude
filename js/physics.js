@@ -8,9 +8,9 @@ const PHYS = {
   // players
   jog: 5.2, sprintBase: 6.7, sprintSkill: 1.6, withBall: 0.93,
   accelSlow: 13, accelFast: 10.5,        // change of velocity per second when standing and at full sprint: low = heavy
-  brake: 17, turnCost: 1.6, turnFree: 0.55,             // speed bled off in sharp turns; turnFree 0.55 = up to about 65 degrees is free
+  brake: 19, turnCost: 1.6, turnFree: 0.55,             // speed bled off in sharp turns; turnFree 0.55 = up to about 65 degrees is free
   // running with the ball: it is knocked ahead and rolls free between touches
-  reach: 0.95, reachTurn: 1.45, touchJog: 0.24, touchSprint: 0.42, leadJog: 0.42, leadSprint: 1.5, loseAt: 3.0, 
+  reach: 0.95, reachTurn: 1.45, cutReach: 1.8, cutTime: 0.12, cutLead: 0.5, cutPull: 85, touchJog: 0.24, touchSprint: 0.42, leadJog: 0.42, leadSprint: 1.3, loseAt: 3.6, 
   touchClose: 0.20, leadClose: 0.30, closeSpeed: 3.6,          // close control (hold E)
   // first touch: share of the ball's speed that escapes = touchBase + touchFast * (speed above touchEasy), less for skilled players
   touchBase: 0.10, touchFast: 0.035, touchEasy: 11,

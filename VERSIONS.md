@@ -116,3 +116,25 @@ Gaps for v9:
 3. Players look plain in close-ups: blank faces, bare sleeves, a hard join between shirt and shorts.
 4. League still needs a person's opinion.
 5. Never tried on a real Mac graphics card; the 3D crowd adds drawing work.
+
+## v9 (27 Dec 2026), copy in golden-hour-football-v9/
+Built from the owner's feedback on v8 and from v8 seen beside the clips (measurements: section 14 of reference/match-reference.md).
+Ball lost when changing direction (the owner): confirmed and fixed. With NOBODY near, a runner who changed direction at random every
+half second lost the ball in 60 of 60 ten-second runs in v8, after 0.8 s on average; v9 in 0 of 60. Single turns of 45, 90, 135 and
+180 degrees, jogging and sprinting: 0 lost in 480 (v8: 18). Now the foot stays on the ball through the turn; if the ball is out of
+reach he fetches it first, then cuts. A half turn from a sprint takes 0.76 s (v8: 0.97). One chasing defender still wins it in 55 of 60 runs.
+The 2.5 m push after a turn seen in the clip was dropped on purpose.
+Player looks (the owner): every player is now one smooth body (js/body.js) with sloping shoulders, wide sleeves to the elbow, loose shorts,
+thick socks, a shaped head with brow, nose, chin and ears, and a shirt with trim, small front number and folds. New running shape.
+Also from the clips: darker grass, thin faint lines, solid stand shade with roof beams, plain white clock and score, no ring on the
+grass, key hints only for the first 40 s and at low-camera set pieces, scorer seen from behind first, a short replay after a near miss, sharper picture (720 lines, was 540).
+Goals: the v8 drop was mostly chance. Over 96 matches v7 gives 2.3, v8 2.0; v9 gives 2.1 over 64. Shots 12.2, possession spell 9.4 s (v8: 8.2).
+Drawing: 47 draw calls a frame (v8: 161), 349,000 triangles (265,000).
+Gaps for v10:
+1. v9 itself has not been put beside the clips.
+2. Two defenders run in body contact with the carrier for seconds in the clip, arms on him; ours trail or tackle.
+3. Faces are still simple; hair is one shell.
+4. Kicks, headers and first touch have one animation each.
+5. Dejected opponent shot and several replay angles after a goal.
+6. The crowd is brighter and busier than the clips'.
+7. Never tried on a real Mac graphics card.

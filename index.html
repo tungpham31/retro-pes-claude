@@ -10,17 +10,17 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1,h2,h3,.big,button,b.d{font-family:"Changa One",Impact,sans-serif;font-weight:400}
 .hud{position:fixed;pointer-events:none}[hidden]{display:none!important}
 #time{left:3vw;top:3.5vh;}#score{right:3vw;top:3.5vh;}#tag{transform:translate(-50%,-100%);font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}
-#score,#time{display:flex;align-items:stretch;background:var(--cream);color:var(--plum);border-radius:26px;overflow:hidden;font:400 24px/44px "Changa One",Impact,sans-serif;box-shadow:0 4px 0 #0004}
-#score>*,#time>*{padding:0 13px}#score i{width:12px;padding:0}#score .n{background:var(--plum);color:var(--cream);min-width:84px;text-align:center}#clock{background:var(--sun);min-width:86px;text-align:center}#half{font-size:16px}
+#score,#time{display:flex;align-items:center;gap:10px;color:#fff;font:700 25px/1 "Barlow Semi Condensed",system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 0 3px #000,0 1px 2px #000,1px 0 1px #000,-1px 0 1px #000}
+#score i{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 3px #000}#score .n{min-width:58px;text-align:center}#clock{min-width:76px}
 #radar{left:50%;bottom:3vh;transform:translateX(-50%);width:min(20vw,230px);aspect-ratio:500/328}
 .plate{bottom:4vh;width:min(27vw,330px)}#me{left:3vw}#op{right:3vw;text-align:right}
-.plate .r{display:flex;gap:10px;align-items:center;background:#2b1238d9;border-radius:20px;padding:3px 16px 3px 4px;font-size:20px;font-weight:700}#op .r{flex-direction:row-reverse;padding:3px 4px 3px 16px}
-.plate .r b{min-width:36px;height:36px;border-radius:18px;background:var(--sun);color:var(--plum);text-align:center;line-height:37px}#op .r b{background:var(--teal);color:var(--cream)}
+.plate .r{display:flex;gap:10px;align-items:center;background:#140a1c8c;padding:0 12px 0 0;font-size:19px;line-height:30px;font-weight:700;text-shadow:0 1px 2px #000}#op .r{flex-direction:row-reverse;padding:0 0 0 12px}
+.plate .r b{min-width:34px;height:30px;text-shadow:none;background:var(--sun);color:var(--plum);text-align:center;line-height:31px}#op .r b{background:var(--teal);color:var(--cream)}
 .plate small{font-size:14px;opacity:.75;font-weight:500}.bar{height:15px;border-radius:9px;background:#2b1238c4;border:2px solid var(--cream);margin-bottom:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe14a 0 55%,#ff8f3a 78%,#e4442c)}
-.st{height:5px;border-radius:3px;margin:5px 14px 0 48px;background:#0006}.st i{display:block;height:100%;border-radius:3px;background:#a5e06a}
+.st{height:3px;margin:0;background:#0006}.st i{display:block;height:100%;border-radius:3px;background:#a5e06a}
 #banner{left:50%;top:17vh;transform:translateX(-50%);background:var(--cream);color:var(--plum);border-radius:40px;padding:4px 30px;font:400 28px/1.4 "Changa One",Impact,sans-serif;white-space:nowrap;box-shadow:0 4px 0 #0004}
 #goal{inset:auto 0 24vh;text-align:center;background:var(--red);padding:8px 16px 14px;font-size:26px;font-weight:700}#goal .big{font-size:min(17vh,128px);line-height:.95;color:var(--cream)}
-#hint{left:3vw;top:calc(3.5vh + 56px);background:#2b123890;border-radius:12px;padding:6px 11px;font-size:13px;line-height:1.75}#hint kbd{font-size:12px;line-height:18px}
+#hint{transition:opacity .6s;left:3vw;top:calc(3.5vh + 56px);background:#2b123890;border-radius:12px;padding:6px 11px;font-size:13px;line-height:1.75}#hint kbd{font-size:12px;line-height:18px}
 kbd{font:700 14px/22px "Barlow Semi Condensed",system-ui;background:var(--cream);color:var(--plum);border-radius:5px;padding:1px 8px;display:inline-block;min-width:26px;text-align:center}
 #fade{position:fixed;inset:0;background:var(--plum);opacity:0;pointer-events:none;transition:opacity .16s}
 .screen{position:fixed;inset:0;overflow:auto;display:grid;align-content:center;padding:24px max(4vw,16px)}
@@ -54,5 +54,5 @@ button{border:0;border-radius:28px;min-height:52px;padding:4px 30px;font-size:24
 <section class="screen" id="pick" hidden><div><h2>Choose the clubs</h2><div class="vs" id="vs"></div><div class="opts"><button class="opt" id="oLen"></button><button class="opt" id="oLev"></button><button class="opt" id="oCam"></button><button class="opt" id="oPace"></button><button class="opt" id="oPic"></button></div><div class="keys"></div><div class="row" style="margin-top:14px"><button id="kick">Kick off</button><button class="alt" id="back">Back</button></div></div></section>
 <section class="screen" id="pause" hidden><div class="panel"><h2>Paused <span class="ver"></span></h2><div class="keys"></div><div class="row" style="margin-top:20px"><button id="resume">Resume</button><button class="alt" data-act="sound">Sound: on</button><button class="alt" id="pPic"></button><button class="alt" id="quit">Leave match</button></div></div></section>
 <section class="screen" id="stats" hidden><div class="panel"><h2 id="sTitle"></h2><div id="sBody"></div><div class="row" style="margin-top:18px"><button id="sNext"></button><button class="alt" id="sMenu">Change clubs</button></div></div></section>
-<script src="js/three.min.js"></script><script src="js/teams.js"></script><script src="js/physics.js"></script><script src="js/sim.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script>
+<script src="js/three.min.js"></script><script src="js/teams.js"></script><script src="js/physics.js"></script><script src="js/sim.js"></script><script src="js/body.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script>
 </body></html>
