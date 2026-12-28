@@ -255,6 +255,8 @@ class Match {
     const b = this.ball, tm = p.team, c = this.chase[tm], ai = !(this.human && tm === 0), L = ai && this.human ? this.level : LEVELS[1];
     if (!b.owner) {
       const cp = c && c.p === p, second = this.near[tm].filter(e => !e.p.gk)[0];
+      const ln = this.pass && this.pass.loft && this.pass.team === tm && c && this.own(tm, c.q.x) > 34 && p.i >= 5 ? c.q : null;   // attack the cross: near post, far post, edge
+      if (ln && !cp && hyp(ln.x - p.x, ln.z - p.z) < 10) { const o = p.i % 3 - 1; this.goTo(p, ln.x - this.dir[tm] * (.6 + Math.abs(o)), ln.z + o * 1.7, true, dt, .1); return; }
       if (cp || (second && second.p === p && second.t < c.t - .1)) {
         const oppPass = this.pass && this.pass.team !== tm && this.pass.age < .12 + L.think * .6;
         if (!oppPass) { const e = cp ? c : second; this.goTo(p, e.q.x, e.q.z, true, dt, .1); return; }
@@ -276,7 +278,7 @@ class Match {
     if (this.possTeam !== tm) {      // mark whoever is loose in our zone
       if (p.i < 9) {
         let best = null, bd = 13; for (const q of this.players) if (q.team !== tm && !q.off && !q.gk && q !== b.owner) { const d = hyp(q.x - x, q.z - z); if (d < bd && this.own(tm, q.x) < 6) { bd = d; best = q; } }
-        if (best) { const g = -this.dir[tm] * HL, dx = g - best.x, dz = -best.z, l = hyp(dx, dz) || 1, k = this.inBox(tm, b.x, b.z, 18) ? .8 : .32; const kx = p.i < 5 && !this.inBox(tm, b.x, b.z, 8) ? .12 : k; x = lerp(x, best.x + dx / l * 1.6, kx); z = lerp(z, best.z + dz / l * 1.6, k); }
+        if (best) { const g = -this.dir[tm] * HL, dx = g - best.x, dz = -best.z, l = hyp(dx, dz) || 1, k = this.inBox(tm, b.x, b.z, 12) ? .62 : .32; const kx = p.i < 5 && !this.inBox(tm, b.x, b.z, 8) ? .12 : k; x = lerp(x, best.x + dx / l * 1.6, kx); z = lerp(z, best.z + dz / l * 1.6, k); }
       }
       if (this.own(tm, p.x) > this.own(tm, x) + 8) sprint = true;
     } else {
@@ -286,10 +288,13 @@ class Match {
       else if (this.own(tm, b.x) > 24 && Math.abs(b.z) > 11 && (p.i >= 9 || (p.i === 5 && b.z < 0) || (p.i === 8 && b.z > 0) || p.i === 7)) {
         const pts = { 9: [8, 3], 10: [6.5, -3], 7: [16, -4], 5: [10, 8], 8: [10, -8] }[p.i]; x = this.dir[tm] * Math.min(HL - pts[0], Math.max(this.lineOf[tm] - .4, HL - 17)); z = pts[1]; sprint = hyp(x - p.x, z - p.z) > 4;
       }
+      else if (this.own(tm, b.x) > 18 && p.i >= 7 && p.runT <= 0) { // ball central near the box: strikers sit on the last man's shoulder, others fill in behind
+        const pts = { 9: [0, 5], 10: [0, -5], 7: [9, 1], 8: [4, -13] }[p.i]; if (pts) { x = this.dir[tm] * (Math.max(this.lineOf[tm] - .5, 30) - pts[0]); z = pts[1] + b.z * .25; sprint = hyp(x - p.x, z - p.z) > 5; }
+      }
       const o = b.owner;                 // the two nearest team-mates offer a short pass into open grass
       if (o && o.team === tm && o !== p && p.runT <= 0 && p.i > 0) {
         const mine = hyp(p.x - o.x, p.z - o.z); let closer = 0; for (const q of this.players) if (q.team === tm && q !== p && q !== o && !q.gk && !q.off && hyp(q.x - o.x, q.z - o.z) < mine) closer++;
-        if (closer < 2 && mine < 26) {
+        if (closer < 2 && mine < 26 && !(p.i >= 9 && this.own(tm, b.x) > 18)) {
           if (!(p.offT > this.t)) { p.offT = this.t + .45; let bv = -9; for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 3.6, r = 12, X = o.x + this.dir[tm] * Math.cos(a) * r, Z = o.z + Math.sin(a) * r; if (Math.abs(Z) > HW - 2 || Math.abs(X) > HL - 3 || this.own(tm, X) > this.lineOf[tm] - .5) continue; const v = Math.min(this.space(tm, X, Z), 7) * .16 - this.laneRisk(tm, o.x, o.z, X, Z) + Math.cos(a) * .25 - hyp(X - p.x, Z - p.z) * .05; if (v > bv) { bv = v; p.offX = X; p.offZ = Z; } } if (bv === -9) { p.offX = x; p.offZ = z; } }
           x = p.offX; z = p.offZ; sprint = hyp(x - p.x, z - p.z) > 6;
         }
@@ -333,8 +338,8 @@ class Match {
       let ba = 0, bv = -9;                       // dribble towards the most open direction
       for (let i = 0; i < 12; i++) {
         const a = i / 12 * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a), X = p.x + cx * 5, Z = p.z + cz * 5;
-        if (Math.abs(X) > HL - 1 || Math.abs(Z) > HW - 1.2) continue;
-        const tz = Math.abs(p.z) > 14 && ox < 38 ? p.z : 0, gl = hyp(gx - p.x, tz - p.z) || 1, f = (cx * (gx - p.x) + cz * (tz - p.z)) / gl; let v = f * (ox > 20 ? 1.2 : .95) + Math.min(this.space(tm, X, Z), 6) * .16 + Math.min(this.space(tm, p.x + cx * 2.2, p.z + cz * 2.2), 3) * .16 + (Math.abs(angDiff(a, p.h)) < .8 ? .15 : 0);
+        if (Math.abs(X) > HL - 1 || Math.abs(Z) > HW - 3) continue;
+        const tz = Math.abs(p.z) > 14 && ox < 38 ? p.z : 0, gl = hyp(gx - p.x, tz - p.z) || 1, f = (cx * (gx - p.x) + cz * (tz - p.z)) / gl; let v = f * (ox > 20 ? 1.45 : .95) + Math.min(this.space(tm, X, Z), 6) * .16 + Math.min(this.space(tm, p.x + cx * 2.2, p.z + cz * 2.2), 3) * .16 + (Math.abs(angDiff(a, p.h)) < .8 ? .15 : 0);
         if (v > bv) { bv = v; ba = a; }
       }
       p.dx = Math.cos(ba); p.dz = Math.sin(ba);
@@ -431,7 +436,7 @@ class Match {
       const maxD = thr ? 20 : 48;
       if (!to) { const l = hyp(mx, mz), D = 12 + 22 * c.pw; tx = b.x + mx / l * D; tz = b.z + mz / l * D; }
       else if (c.k === 'through' && !thr) {
-        const lead = Math.min(7 + 9 * c.pw, Math.max(3, (HL - this.own(tm, to.x)) * .45)); let lx = d * .88, lz = hyp(c.mx, c.mz) > .3 ? c.mz * .45 : 0; tx = to.x + lx * lead + to.vx * .3; tz = to.z + lz * lead + to.vz * .3; tx = clamp(tx, -HL + 5, HL - 5); to.runT = 2.2; to.runZ = tz;
+        const lead = Math.min(7 + 9 * c.pw, Math.max(3, (HL - this.own(tm, to.x)) * .36)); let lx = d * .88, lz = hyp(c.mx, c.mz) > .3 ? c.mz * .45 : 0; tx = to.x + lx * lead + to.vx * .3; tz = to.z + lz * lead + to.vz * .3; tx = clamp(tx, -HL + 5, HL - 5); to.runT = 2.2; to.runZ = tz;
       } else { tx = to.x; tz = to.z; for (let i = 0; i < 3; i++) { const t = this.rollFor(hyp(tx - b.x, tz - b.z), 5.5).t; tx = to.x + to.vx * t * .8; tz = to.z + to.vz * t * .8; } }
       load = thr ? 1 : this.strain(p, tx, tz); let ux = tx - b.x, uz = tz - b.z, D = hyp(ux, uz) || 1; const a = Math.atan2(uz, ux) + err() * .16; ux = Math.cos(a); uz = Math.sin(a); D = Math.min(D, maxD);
       if (thr) { const T = clamp(D / 13, .45, 1.3); this.release(p, ux * D / T, (.5 - b.y + PHYS.gravity * T * T / 2) / T, uz * D / T); }
