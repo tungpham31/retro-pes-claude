@@ -1,5 +1,5 @@
 {
-  const VERSION = 'v18';
+  const VERSION = 'v19';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, cheerAt = 0, refT = 0, lowT = 0, low = null, lastOpp = null, hintT = 0;
   let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, night: 0, form: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
@@ -40,8 +40,8 @@
   const show = id => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('ui').hidden = mode !== 'match'; if (id) (id === 'pick' ? $('kick') : $(id).querySelector('button'))?.focus({ preventScroll: true }); };
   const KEYHELP = [['Arrows', 'Move and aim', 'Move'], ['S', 'Short pass', 'Close down the ball'], ['W', 'Through ball', 'Goalkeeper comes out'], ['D', 'Long ball or cross', 'Slide tackle'], ['A', 'Shoot (hold for power)', 'Team-mate presses'], ['Space', 'Sprint', 'Sprint'], ['E', 'Close control', ''], ['Q', '', 'Change player'], ['Esc', 'Pause', 'Pause']];
   for (const k of document.querySelectorAll('.keys')) k.innerHTML = KEYHELP.map(([a, b, c]) => { const low = c.charAt(0).toLowerCase() + c.slice(1); return `<div><kbd>${a}</kbd><span>${b === c ? b : b && c ? b + '. Defending: ' + low : b || 'Defending: ' + low}</span></div>`; }).join('');
-  function shirt(cv, T) {
-    const g = cv.getContext('2d'), w = cv.width = 300, h = cv.height = 260, t = document.createElement('canvas'); t.width = 512; t.height = 230; Kits.paint(t.getContext('2d'), 512, 230, T, 10); g.clearRect(0, 0, w, h);
+  function shirt(cv, T, num = 10) {
+    const g = cv.getContext('2d'), w = cv.width = 300, h = cv.height = 260, t = document.createElement('canvas'); t.width = 512; t.height = 230; Kits.paint(t.getContext('2d'), 512, 230, T, num); g.clearRect(0, 0, w, h);
     const sl = ['sleeves', 'halves'].includes(T.style) ? T.c2 : T.c1; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#1b0a24'; for (const s of [-1, 1]) { g.fillStyle = sl; g.beginPath(); g.moveTo(150 + s * 62, 22); g.lineTo(150 + s * 132, 76); g.lineTo(150 + s * 102, 112); g.lineTo(150 + s * 66, 86); g.closePath(); g.fill(); g.stroke(); }
     g.beginPath(); g.moveTo(114, 14); g.quadraticCurveTo(150, 34, 186, 14); g.lineTo(216, 26); g.lineTo(212, 238); g.lineTo(88, 238); g.lineTo(84, 26); g.closePath(); g.save(); g.clip(); g.drawImage(t, 128, 0, 256, 230, 82, 12, 136, 230); g.restore(); g.stroke();
   }
@@ -70,7 +70,7 @@
     teams.forEach((T, i) => { $('n' + i).textContent = T.code; $('k' + i).style.background = T.c1; }); show(''); snd.music(false); snd.setCrowd(.35); snd.whistle(1); banner(`${teams[0].name} v ${teams[1].name}`, 3);
   }
   function toMenu(id) { scores.end(false); side = 0; R.setNight(!!opt.night); $('net').hidden = true; mode = id; paused = false; low = null; rep = null; chrome(true); $('goal').hidden = $('banner').hidden = true; demo(); if (id === 'pick') drawPick(); show(id); snd.setCrowd(.1); snd.music(true); }
-  const banner = (s, t = 1.6) => { $('banner').textContent = s; $('banner').hidden = false; bannerT = t; };
+  const banner = (s, t = 1.6) => { $('banner').className = 'hud'; $('banner').textContent = s; $('banner').hidden = false; bannerT = t; };
   const SET = { throwin: 'Throw-in', corner: 'Corner', goalkick: 'Goal kick', freekick: 'Free kick', penalty: 'Penalty' };
   function events(list = M.events.splice(0)) {
     for (const e of list) {
@@ -152,7 +152,7 @@
   }
   function drawAll(dt, stop) {
     const menu = mode !== 'match';
-    if (!menu && !stop && repAt && M.t > repAt && M.phase === 'goal') { beginReplay(); if (rep) return; } if (!menu && M.phase !== 'goal') $('goal').hidden = true; const star = !menu && M.phase === 'goal' && M.t > cheerAt && M.scorer, sad = star && M.t > cheerAt + 3.5 ? M.loser : null; if (star && !$('goal').hidden) { $('goal').hidden = true; const n = M.goals.filter(g => g.p === star && g.name === star.name && !g.og).length; banner(`${star.num}  ${star.name}, ${star.role}.  Goals today: ${n}`, 2.8); } if (!stop) setCam(dt); const carded = !menu && M.phase === 'dead' && M.t < refT; if (!menu) { chrome(!star && !carded); $('banner').style.top = star || carded ? '80vh' : ''; $('tag').hidden = !!star || !!low || carded; }
+    if (!menu && !stop && repAt && M.t > repAt && M.phase === 'goal') { beginReplay(); if (rep) return; } if (!menu && M.phase !== 'goal') $('goal').hidden = true; const star = !menu && M.phase === 'goal' && M.t > cheerAt && M.scorer, sad = star && M.t > cheerAt + 3.5 ? M.loser : null; if (star && !$('goal').hidden) { $('goal').hidden = true; const n = M.goals.filter(g => g.p === star && g.name === star.name && !g.og).length; banner('', 2.8); $('banner').className = 'hud strip'; $('banner').innerHTML = `<div><canvas></canvas><i>${esc(star.role)}</i>${star.num}&ensp;${esc(star.name)}<small>${esc(teams[star.team].name)}</small></div><p>Goals today&emsp;${n}</p>`; shirt($('banner').querySelector('canvas'), teams[star.team], star.num); } if (!stop) setCam(dt); const carded = !menu && M.phase === 'dead' && M.t < refT; if (!menu) { chrome(!star && !carded); $('banner').style.top = star || carded ? '80vh' : ''; $('tag').hidden = !!star || !!low || carded; }
     const danger = clamp((Math.abs(M.ball.x) - 22) / 30, 0, 1); R.excite = lerp(R.excite, M.phase === 'goal' ? 1 : danger * .45, 1 - Math.exp(-3 * dt)); if (!menu && !stop && (hintT += dt) > .3) { hintT = 0; snd.setCrowd(.22 + danger * .5 + (M.phase === 'goal' ? .6 : 0)); }
     const stand = !menu && M.phase === 'goal' && !star && !$('goal').hidden; $('arms').style.display = stand ? '' : 'none'; if (stand) { chrome(false); }
     const set = !menu && M.phase === 'set' && M.sp.team === side && !M.sp.taken ? M.sp : null, V = on?.guest && !menu ? on.guest.shown() : M, as = p => p && V !== M ? V.players[p.id] : p; R.draw({ players: V.players, ball: V.ball, ctrl: menu ? null : as(M.ctrl), holder: holder(), set, wide: M.phase === 'set' && M.sp.type === 'corner', k: acc / DT, sad: as(sad), view: menu ? 'menu' : sad ? 'sad' : star ? 'cheer' : carded ? 'ref' : stand ? 'stand' : low ? 'low' : null, low, star: as(star) }, stop ? 0 : dt); if (!menu) hud(stop ? 0 : dt);

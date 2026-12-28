@@ -257,3 +257,15 @@ Checks: two browser pages with 60 to 250 ms added delay: play, pause, replay ski
 Gaps:
 1. Never tried between two real devices over the real connection.
 2. Near-miss replays are off online. Touch controls do not exist, so a friend needs a keyboard or gamepad.
+
+## v19 (27 Dec 2026), copy in golden-hour-football-v19/
+Set by a fourth viewing of the PES 6 clip (2:02 to 3:24 and some later frames), looking at close-ups after a goal. Visuals only: sim.js, physics.js and the online files are the same as v18.
+Heads: a real profile (brow, nose, lips, chin, jaw), more points across the face, smoother skin, head set lower on the neck.
+Bodies: sloping shoulders, slimmer sleeves. Shirts: three collars (band, V, polo), sleeve panels or piping, softer folds, cleaner number outlines.
+Pitch: narrower mowing bands with finer edges. After a goal the camera looks down on the scorer, so grass is behind, with a pale scorer strip.
+Checks: full match, team screen, replay, night, and online (goal, skipped replay, half-time, substitution, rematch, friend leaving), no page errors.
+62 draw calls, 131,000 triangles (101,000 in v17).
+Gaps for v20:
+1. v19 itself has not been put beside the clip. Hands are still mittens and hair is still smooth; PES 6 has spiky and textured hair.
+2. Free-kick taker choice, wall jump, taker with hands on hips.
+3. Never tried on a real Mac graphics card.

@@ -2,7 +2,7 @@
 const Kits = {
   // paint a wrapped shirt: u = .5 is the back, u = 0/1 the front
   paint(g, w, h, T, num, plain, name) {
-    const f = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); }; f(T.c1, 0, 0, w, h);
+    const f = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); }; f(T.c1, 0, 0, w, h); g.lineJoin = 'round';
     const S = T.style, c = T.c2;
     if (S === 'halves') { f(c, 0, 0, w * .25, h); f(c, w * .5, 0, w * .25, h); }
     if (S === 'stripes') for (let i = 0; i < 12; i += 2) f(c, i * w / 12 + w / 24, 0, w / 12, h);
@@ -11,9 +11,9 @@ const Kits = {
     if (S === 'band') f(c, 0, h * .36, w, h * .22);
     if (S === 'sleeves') { f(c, w * .2, 0, w * .1, h); f(c, w * .7, 0, w * .1, h); }
     if (S === 'sash' || S === 'chevron') for (const o of [0, w * .5, w]) { g.strokeStyle = c; g.lineWidth = h * .2; g.beginPath(); if (S === 'sash') { g.moveTo(o - w * .2, 0); g.lineTo(o + w * .2, h); } else { g.moveTo(o - w * .2, h * .2); g.lineTo(o, h * .6); g.lineTo(o + w * .2, h * .2); } g.stroke(); }
-    if (num && !plain) { g.font = `900 ${h * .46}px "Changa One", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h * .1; g.strokeStyle = T.c1; g.strokeText(num, w / 2, h * .5); g.fillStyle = T.num; g.fillText(num, w / 2, h * .5); }
+    if (num && !plain) { g.font = `900 ${h * .46}px "Changa One", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h * .06; g.strokeStyle = T.c1; g.strokeText(num, w / 2, h * .5); g.fillStyle = T.num; g.fillText(num, w / 2, h * .5); }
     if (name) { // name above the number, then cloth folds and side shading
-      g.font = `900 ${h * .095}px "Barlow Semi Condensed", Arial, sans-serif`; g.lineWidth = h * .035; const s = name.toUpperCase(), k = Math.min(1, w * .25 / g.measureText(s).width); g.save(); g.translate(w / 2, h * .175); g.scale(k, 1); g.strokeText(s, 0, 0); g.fillText(s, 0, 0); g.restore();
+      g.font = `900 ${h * .095}px "Barlow Semi Condensed", Arial, sans-serif`; g.lineWidth = h * .022; const s = name.toUpperCase(), k = Math.min(1, w * .25 / g.measureText(s).width); g.save(); g.translate(w / 2, h * .175); g.scale(k, 1); g.strokeText(s, 0, 0); g.fillText(s, 0, 0); g.restore();
       const n = name.length; for (let i = 0; i < 26; i++) { const x = ((i * 97 + n * 31) % 100) / 100 * w, y = h * (.3 + ((i * 53 + n * 17) % 60) / 100), l = w * (.03 + (i % 4) * .015), up = i % 2 ? 1 : -1; const q = g.createLinearGradient(x, y - h * .04, x, y + h * .04); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.45, 'rgba(255,255,255,.10)'); q.addColorStop(.55, 'rgba(0,0,0,.17)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x - l, y - h * .03); g.quadraticCurveTo(x, y + up * h * .05, x + l, y - up * h * .02); g.lineTo(x + l, y + h * .03); g.quadraticCurveTo(x, y + up * h * .07, x - l, y + h * .02); g.fill(); }
       for (const u of [.25, .75]) { const q = g.createLinearGradient(w * (u - .09), 0, w * (u + .09), 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.5, 'rgba(0,0,0,.24)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(w * (u - .09), 0, w * .18, h); } f('rgba(0,0,0,.2)', 0, h * .975, w, h * .03);
     }
@@ -49,8 +49,8 @@ class Renderer {
     const S = 20, W = 125, H = 88; return this.tex(W * S, H * S, (g, w, h) => {
       // mown in both directions; the mower leaves ragged edges
       g.fillStyle = '#64854a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(34,52,20,.3)';
-      for (let i = 1; i < 25; i += 2) { const a = i * w / 25, b = (i + 1) * w / 25; g.beginPath(); g.moveTo(a, 0); for (let y = 0; y <= h; y += 7) g.lineTo(a + (Math.random() - .5) * 9, y); g.lineTo(b, h); for (let y = h; y >= 0; y -= 7) g.lineTo(b + (Math.random() - .5) * 9, y); g.closePath(); g.fill(); }
-      g.fillStyle = 'rgba(34,52,20,.2)'; for (let i = 0; i < 18; i += 2) { const y0 = i * h / 18, y1 = y0 + h / 18; g.beginPath(); g.moveTo(0, y0); for (let x = 0; x <= w; x += 9) g.lineTo(x, y0 + (Math.random() - .5) * 4); for (let x = w; x >= 0; x -= 9) g.lineTo(x, y1 + (Math.random() - .5) * 4); g.closePath(); g.fill(); }
+      for (let i = 1; i < 31; i += 2) { const a = i * w / 31, b = (i + 1) * w / 31; g.beginPath(); g.moveTo(a, 0); for (let y = 0; y <= h; y += 7) g.lineTo(a + (Math.random() - .5) * 5, y); g.lineTo(b, h); for (let y = h; y >= 0; y -= 7) g.lineTo(b + (Math.random() - .5) * 5, y); g.closePath(); g.fill(); }
+      g.fillStyle = 'rgba(34,52,20,.2)'; for (let i = 0; i < 22; i += 2) { const y0 = i * h / 22, y1 = y0 + h / 22; g.beginPath(); g.moveTo(0, y0); for (let x = 0; x <= w; x += 9) g.lineTo(x, y0 + (Math.random() - .5) * 4); for (let x = w; x >= 0; x -= 9) g.lineTo(x, y1 + (Math.random() - .5) * 4); g.closePath(); g.fill(); }
       for (let i = 0; i < 260; i++) { const x = Math.random() * w, y = Math.random() * h, r = 30 + Math.random() * 90, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, i % 2 ? 'rgba(150,140,80,.10)' : 'rgba(40,66,26,.10)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
       for (let i = 0; i < 60000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(30,60,20,.12)' : 'rgba(200,215,130,.07)'; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); }
       const cx = w / 2, cy = h / 2, wear = (x, y, a, b, n) => { for (let i = 0; i < n; i++) { const t = Math.random() * 7, q = Math.random(), X = cx + (x + Math.cos(t) * q * a) * S, Y = cy + (y + Math.sin(t) * q * b) * S, k = 14 + Math.random() * 34, z = g.createRadialGradient(X, Y, 0, X, Y, k); z.addColorStop(0, `rgba(${112 + Math.random() * 22 | 0},${98 + Math.random() * 16 | 0},62,.13)`); z.addColorStop(1, 'rgba(120,95,60,0)'); g.fillStyle = z; g.fillRect(X - k, Y - k, k * 2, k * 2); } }; wear(47.5, 0, 5, 5.5, 130); wear(-47.5, 0, 5, 5.5, 130); wear(0, 0, 7, 3.4, 60); wear(41.5, 0, 1.5, 1.5, 12); wear(-41.5, 0, 1.5, 1.5, 12);
@@ -234,12 +234,12 @@ class Renderer {
     for (const g of this.flags) g.rotation.y = Math.sin(this.t * 5 + g.position.x) * .35; const beat = 1 + this.excite * 7; for (const q of this.crowdMats) q.m.map = q.tx[Math.sin(this.t * beat + q.o) > (this.excite > .3 ? 0 : .8) ? 1 : 0];
     for (const n of this.nets) { const u = n.userData; if (u.k > .01) { u.k *= Math.exp(-2.2 * dt); const a = n.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const z = -a.array[i * 3], d = z - u.z; a.array[i * 3 + 2] = u.s * .8 * u.k * Math.exp(-d * d * .6) * Math.cos(this.t * 14) ** 2; } a.needsUpdate = true; } }
     if (f.view !== 'cheer') this.starT = 0; const C = this.cam, fov = (f.view ? (f.view === 'low' ? 30 : 24) : 14) * (C.aspect < 1.5 ? 1.2 : 1); if (C.fov !== fov) { C.fov = fov; C.updateProjectionMatrix(); } const e = 1 - Math.exp(-3.2 * dt), tx = clamp(bx + clamp(b.vx * .28, -5, 5), -39, 39), tz = clamp(bz, -30, 30) * (f.wide ? .3 : 1); this.cx = lerp(this.cx, tx, e); this.cz = lerp(this.cz, tz, e);
-    if (f.view === 'sad') { const p = f.sad, a = p.h + .75 + this.t * .04 % 1; C.position.set(clamp(p.x + Math.cos(a) * 3.3, -56, 56), 1.7, clamp(p.z + Math.sin(a) * 3.3, -36.5, 39)); C.lookAt(p.x, 1.36, p.z); }
+    if (f.view === 'sad') { const p = f.sad, a = p.h + .75 + this.t * .04 % 1; C.position.set(clamp(p.x + Math.cos(a) * 3.3, -56, 56), 2.6, clamp(p.z + Math.sin(a) * 3.3, -36.5, 39)); C.lookAt(p.x, 1.38, p.z); }
     else if (f.view === 'replay' && f.angle === 'net') { const g = Math.sign(f.gx || 1); C.position.set(g * (HL + 9), 4.6, bz * .25 + 1.5); C.lookAt(lerp(bx, g * 38, .3), .9, bz * .8); }
     else if (f.view === 'replay' && f.angle === 'low') { const g = Math.sign(f.gx || 1); C.position.set(g * (HL - 7), 1.1, -15); C.lookAt(lerp(bx, g * HL, .55), 1.1, bz * .7); }
     else if (f.view === 'replay') { const g = Math.sign(f.gx || 1); C.position.set(g * 34 , 5.5, 27); C.lookAt(lerp(bx, g * 47, .35), 1, bz * .7); }
     else if (f.view === 'low') { const L = f.low, fx = Math.cos(L.a), fz = Math.sin(L.a); C.position.set(L.x - fx * L.back + fz * 1.9, L.up, L.z - fz * L.back - fx * 1.9); C.lookAt(L.x + fx * 14, .6, L.z + fz * 14); }
-    else if (f.view === 'cheer') { const p = f.star; if (!this.starT) this.starT = this.t; const w = this.t - this.starT, a = p.h + (w < 1.7 ? Math.PI - .25 + w * .12 : Math.PI * .42 - w * .1); C.position.set(clamp(p.x + Math.cos(a) * 3.7, -56, 56), 1.62, clamp(p.z + Math.sin(a) * 3.7, -36.5, 39)); C.lookAt(p.x, 1.42 + p.y * .6, p.z); }
+    else if (f.view === 'cheer') { const p = f.star; if (!this.starT) this.starT = this.t; const w = this.t - this.starT, a = p.h + (w < 1.7 ? Math.PI - .25 + w * .12 : Math.PI * .42 - w * .1); C.position.set(clamp(p.x + Math.cos(a) * 3.7, -56, 56), 2.75 + p.y * .3, clamp(p.z + Math.sin(a) * 3.7, -36.5, 39)); C.lookAt(p.x, 1.4 + p.y * .6, p.z); }
     else if (f.view === 'stand') { const g = Math.sign(bx || 1); C.position.set(g * 22, 11.5, 45); C.lookAt(g * 42, 1, 4); }
     else if (f.view === 'ref' && this.ref) { const q = this.ref, h = q.h + .35; C.position.set(q.x + Math.cos(h) * 5.2, 1.7, q.z + Math.sin(h) * 5.2); C.lookAt(q.x, 1.6, q.z); }
     else if (f.view === 'menu') { const a = this.t * .06; C.position.set(Math.sin(a) * 40, 13, 58); C.lookAt(this.cx * .5, 3, -6); }
