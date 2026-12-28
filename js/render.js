@@ -149,6 +149,7 @@ class Renderer {
     else if (st === 'hold') { aL = aR = -2.8; fL = fR = -.5; zL = -.12; zR = .12; sp = -.08; }
     else if (st === 'throw') { aL = aR = lerp(-3.1, -1, Math.min(1, q * 2)); fL = fR = -.3; zL = -.1; zR = .1; sp = .3; lL = -.4; lR = .3; }
     else if (st === 'cheer') { const b = Math.abs(Math.sin(t * 7 + p.id)); hy += b * .22; aL = aR = -2.6 - b * .4; zL = .35; zR = -.35; kL = kR = .2 + (1 - b) * .4; lL = lR = -.2 * (1 - b); }
+    else if (st === 'sad') { aR = -1.05; fR = -2.15; zR = .3; aL = .05; fL = -.15; sp = .16; hd = .42; hy = .915; }
     else if (st === 'card') { aR = -2.95; fR = -.1; zR = -.05; aL = .1; }
     else if (st === 'stumble') { sp = .5; aL = -1.1; aR = -.6; zL = .9; zR = -1; kL = .7; }
     if (st === 'run' && s > 2.2 && p.wx !== undefined) { // turning: lean in, drop the hips and plant the outside leg; braking: sit back on the heels
@@ -166,7 +167,7 @@ class Renderer {
   }
   showCard(c) { const m = this.men[22]; if (!this.ref || !m) return; m.card.material.color.set(c === 'red' ? 0xe0261c : 0xffd93b); this.cardT = 2.6; }
   referee(b, dt, view) {   // trails play, a few metres off the ball; he is only drawn, he never touches it
-    const m = this.men[22]; if (!m) return; const r = this.ref ||= { x: -8, z: -9, vx: 0, vz: 0, h: 0, phase: 0, st: 'run', stD: 0, id: 22 }; m.root.visible = view !== 'replay' && view !== 'cheer'; if (!dt) return; this.cardT = Math.max(0, (this.cardT || 0) - dt); const up = this.cardT > 0; m.card.visible = up; r.st = up ? 'card' : 'run'; if (up) { r.vx = r.vz = 0; m.root.position.set(r.x, 0, r.z); this.pose(m, r, false, this.t); return; }
+    const m = this.men[22]; if (!m) return; const r = this.ref ||= { x: -8, z: -9, vx: 0, vz: 0, h: 0, phase: 0, st: 'run', stD: 0, id: 22 }; m.root.visible = view !== 'replay' && view !== 'cheer' && view !== 'sad'; if (!dt) return; this.cardT = Math.max(0, (this.cardT || 0) - dt); const up = this.cardT > 0; m.card.visible = up; r.st = up ? 'card' : 'run'; if (up) { r.vx = r.vz = 0; m.root.position.set(r.x, 0, r.z); this.pose(m, r, false, this.t); return; }
     const dx = b.x - (b.x > 0 ? 11 : -11) * .9 - r.x, dz = clamp(b.z - 9, -26, 20) - r.z, d = Math.hypot(dx, dz), v = d < 2 ? 0 : Math.min(6.6, d * .8), k = 1 - Math.exp(-4 * dt); r.vx = lerp(r.vx, dx / (d || 1) * v, k); r.vz = lerp(r.vz, dz / (d || 1) * v, k); r.x += r.vx * dt; r.z += r.vz * dt; if (Math.hypot(b.x - r.x, b.z - r.z) < 4) r.z -= 4 * dt; const s = Math.hypot(r.vx, r.vz); r.phase += s * dt * 1.75; const w = s > 1 ? Math.atan2(r.vz, r.vx) : Math.atan2(b.z - r.z, b.x - r.x); r.h += clamp(angDiff(w, r.h), -7 * dt, 7 * dt); m.root.position.set(r.x, 0, r.z); this.pose(m, r, false, this.t);
   }
   resize() { const w = innerWidth, h = innerHeight, k = this.retro ? Math.min(1, 720 / h) : Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(1); this.r.setSize(Math.round(w * k), Math.round(h * k), false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
@@ -174,7 +175,7 @@ class Renderer {
   // f = { players, ball, ctrl, set, k (blend between the last two sim steps), view }
   draw(f, dt) {
     this.t += dt; const k = f.k ?? 1, b = f.ball, bx = lerp(b.ox, b.x, k), by = lerp(b.oy, b.y, k), bz = lerp(b.oz, b.z, k);
-    f.players.forEach((p, i) => { const m = this.men[i]; m.root.visible = !p.off; if (p.off) return; m.root.position.set(lerp(p.ox, p.x, k), lerp(p.oy, p.y, k), lerp(p.oz, p.z, k)); this.pose(m, p, f.holder === i, this.t); const sh = p.z > 24 || p.x > 37 ? .66 : 1; m.sh = lerp(m.sh ?? sh, sh, .15); m.mesh.material.color.setScalar(m.sh); });
+    f.players.forEach((p, i) => { const m = this.men[i]; m.root.visible = !p.off; if (p.off) return; m.root.position.set(lerp(p.ox, p.x, k), lerp(p.oy, p.y, k), lerp(p.oz, p.z, k)); this.pose(m, f.sad === p ? { ...p, vx: 0, vz: 0, st: 'sad' } : p, f.holder === i, this.t); const sh = p.z > 24 || p.x > 37 ? .66 : 1; m.sh = lerp(m.sh ?? sh, sh, .15); m.mesh.material.color.setScalar(m.sh); });
     this.referee(b, dt, f.view); this.ball.position.set(bx, Math.max(by, .11) + .04, bz); const v = hyp(b.vx, b.vz); if (v > .2) this.ball.rotateOnWorldAxis(new THREE.Vector3(b.vz / v, 0, -b.vx / v), v * dt / .2); this.blob.position.set(bx, .025, bz); this.blob.scale.setScalar(1 + by * .12);
     const c = f.ctrl; const markOn = !!c && (!f.view || f.view === 'low'); this.mark.visible = markOn && f.view !== 'low'; if (markOn) { this.mark.position.set(lerp(c.ox, c.x, k), 0, lerp(c.oz, c.z, k)); this.arrow.position.y = 2.65 + c.y + Math.sin(this.t * 6) * .07; this.arrow.rotation.y = this.t * 2; }
     const s = f.set; this.aim.visible = !!s; if (s) { this.aim.position.set(s.x + Math.cos(s.a) * 2.2, .08, s.z + Math.sin(s.a) * 2.2); this.aim.rotation.y = Math.PI / 2 - s.a; }
@@ -184,7 +185,10 @@ class Renderer {
     for (const g of this.flags) g.rotation.y = Math.sin(this.t * 5 + g.position.x) * .35; const beat = 1 + this.excite * 7; for (const q of this.crowdMats) q.m.map = q.tx[Math.sin(this.t * beat + q.o) > (this.excite > .3 ? 0 : .8) ? 1 : 0];
     for (const n of this.nets) { const u = n.userData; if (u.k > .01) { u.k *= Math.exp(-2.2 * dt); const a = n.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const z = -a.array[i * 3], d = z - u.z; a.array[i * 3 + 2] = u.s * .8 * u.k * Math.exp(-d * d * .6) * Math.cos(this.t * 14) ** 2; } a.needsUpdate = true; } }
     if (f.view !== 'cheer') this.starT = 0; const C = this.cam, fov = (f.view ? (f.view === 'low' ? 30 : 24) : 14) * (C.aspect < 1.5 ? 1.2 : 1); if (C.fov !== fov) { C.fov = fov; C.updateProjectionMatrix(); } const e = 1 - Math.exp(-3.2 * dt), tx = clamp(bx + clamp(b.vx * .28, -5, 5), -39, 39), tz = clamp(bz, -30, 30) * (f.wide ? .3 : 1); this.cx = lerp(this.cx, tx, e); this.cz = lerp(this.cz, tz, e);
-    if (f.view === 'replay') { const g = Math.sign(f.gx || 1); C.position.set(g * 34 , 5.5, 27); C.lookAt(lerp(bx, g * 47, .35), 1, bz * .7); }
+    if (f.view === 'sad') { const p = f.sad, a = p.h + .75 + this.t * .04 % 1; C.position.set(clamp(p.x + Math.cos(a) * 3.3, -56, 56), 1.7, clamp(p.z + Math.sin(a) * 3.3, -36.5, 39)); C.lookAt(p.x, 1.36, p.z); }
+    else if (f.view === 'replay' && f.angle === 'net') { const g = Math.sign(f.gx || 1); C.position.set(g * (HL + 9), 4.6, bz * .25 + 1.5); C.lookAt(lerp(bx, g * 38, .3), .9, bz * .8); }
+    else if (f.view === 'replay' && f.angle === 'low') { const g = Math.sign(f.gx || 1); C.position.set(g * (HL - 7), 1.1, -15); C.lookAt(lerp(bx, g * HL, .55), 1.1, bz * .7); }
+    else if (f.view === 'replay') { const g = Math.sign(f.gx || 1); C.position.set(g * 34 , 5.5, 27); C.lookAt(lerp(bx, g * 47, .35), 1, bz * .7); }
     else if (f.view === 'low') { const L = f.low, fx = Math.cos(L.a), fz = Math.sin(L.a); C.position.set(L.x - fx * L.back + fz * 1.9, L.up, L.z - fz * L.back - fx * 1.9); C.lookAt(L.x + fx * 14, .6, L.z + fz * 14); }
     else if (f.view === 'cheer') { const p = f.star; if (!this.starT) this.starT = this.t; const w = this.t - this.starT, a = p.h + (w < 1.7 ? Math.PI - .25 + w * .12 : Math.PI * .42 - w * .1); C.position.set(clamp(p.x + Math.cos(a) * 3.7, -56, 56), 1.62, clamp(p.z + Math.sin(a) * 3.7, -36.5, 39)); C.lookAt(p.x, 1.42 + p.y * .6, p.z); }
     else if (f.view === 'ref' && this.ref) { const q = this.ref, h = q.h + .35; C.position.set(q.x + Math.cos(h) * 5.2, 1.7, q.z + Math.sin(h) * 5.2); C.lookAt(q.x, 1.6, q.z); }

@@ -153,3 +153,16 @@ Gaps for v11:
 3. Dejected opponent shot and several replay angles after a goal.
 4. Shoulders are square up close and the front crest is a plain dot.
 5. Never tried on a real Mac graphics card.
+
+## v11 (27 Dec 2026), copy in golden-hour-football-v11/
+Not put beside the clips: the owner's Mac was offline.
+Fixed: 3 (after a goal: scorer from behind, then his face, then a beaten opponent, then replays from the side, behind the net and pitch
+level, skippable), 4 (sloping shoulders, a shield badge on the shirt).
+Difficulty (2): scripted player, 10 matches each (win/draw/loss): Friendly 7/2/1, League 5/1/4, Cup final 1/2/7 (v10: 6/2/2, 4/3/3, 0/0/10).
+Goals: 2.4 a match and 14.7 shots over 48 computer v computer matches (v10: 1.8 and 12.2 over 64).
+Crosses: 81 of 240 lead to a shot (v10: 71, v9: 93), measured before the last difficulty change. Only partly recovered. Corners 104 of 240 (85).
+Gaps for v12:
+1. Put v9 to v11 beside the clips: looks, turning, leaning, goal sequence.
+2. Crosses still weaker than in v9.
+3. Headers, throw-ins and stumbles have one animation each.
+4. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.
