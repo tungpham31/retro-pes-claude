@@ -166,3 +166,15 @@ Gaps for v12:
 2. Crosses still weaker than in v9.
 3. Headers, throw-ins and stumbles have one animation each.
 4. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.
+
+## v12 (27 Dec 2026), copy in golden-hour-football-v12/
+Not put beside the clips: the owner's Mac was offline.
+New: "Kick-off" choice before a match, evening sun or night. Night has floodlit grass, a dark sky and a faint four-pointed star of shadows
+under every player (section 3 of the reference calls it one of the strongest period cues).
+Fixed: 3 (headers arch and snap, stumbles stagger and recover, throw-ins go back behind the head and over).
+Crosses (2): NOT improved. Stronger headers and choosing the freest team-mate left crosses leading to a shot in 70 to 72 of 240, no better
+than before, and made corners too strong (120 to 140 of 240), so both were undone. Match play (js/sim.js) is identical to v11.
+Gaps for v13:
+1. Put v9 to v12 beside the clips: looks, turning, leaning, goal sequence, a night match (needs the owner's Mac online).
+2. Crosses. Likely cause to check: attackers reach the box later than defenders now that the winger is slowed by leaning.
+3. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.

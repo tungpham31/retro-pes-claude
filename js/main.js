@@ -1,8 +1,8 @@
 {
-  const VERSION = 'v11';
+  const VERSION = 'v12';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, cheerAt = 0, refT = 0, lowT = 0, low = null, lastOpp = null, hintT = 0;
-  let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
+  let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, night: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
   const save = () => { try { localStorage.setItem('ghf', JSON.stringify(opt)); } catch { } }, LEN = [2, 4, 6, 10], PACE = [['Quick', 1.2], ['Steady', 1]];
 
   // ---------- input ----------
@@ -42,7 +42,7 @@
   }
   function drawPick() {
     $('vs').innerHTML = [['a', 'You', ''], ['b', 'Computer', 'cpu']].map(([k, who, c]) => { const T = TEAMS[opt[k]]; return `<div class="club ${c}"><button data-k="${k}" data-d="-1" aria-label="Previous club">◀</button><div>${who}<canvas></canvas><h3>${esc(T.name)}</h3><div class="meter"><i style="width:${(T.rating - .5) * 220}%"></i></div></div><button data-k="${k}" data-d="1" aria-label="Next club">▶</button></div>`; }).join('');
-    const c = $('vs').querySelectorAll('canvas'); shirt(c[0], TEAMS[opt.a]); shirt(c[1], Kits.away(TEAMS[opt.a], TEAMS[opt.b])); $('oLen').innerHTML = `Match length<b>${LEN[opt.len]} minute halves</b>`; $('oLev').innerHTML = `Difficulty<b>${LEVELS[opt.lev].name}</b>`; $('oCam').innerHTML = `Camera<b>${opt.close ? 'Close' : 'Wide'}</b>`; $('oPace').innerHTML = `Game speed<b>${PACE[opt.speed][0]}</b>`; picLabel();
+    const c = $('vs').querySelectorAll('canvas'); shirt(c[0], TEAMS[opt.a]); shirt(c[1], Kits.away(TEAMS[opt.a], TEAMS[opt.b])); $('oLen').innerHTML = `Match length<b>${LEN[opt.len]} minute halves</b>`; $('oLev').innerHTML = `Difficulty<b>${LEVELS[opt.lev].name}</b>`; $('oCam').innerHTML = `Camera<b>${opt.close ? 'Close' : 'Wide'}</b>`; $('oTime').innerHTML = `Kick-off<b>${opt.night ? 'Night, floodlit' : 'Evening sun'}</b>`; $('oPace').innerHTML = `Game speed<b>${PACE[opt.speed][0]}</b>`; picLabel();
   }
   const picLabel = () => { $('oPic').innerHTML = `Picture<b>${opt.retro ? 'Soft, like an old TV' : 'Sharp'}</b>`; $('pPic').textContent = opt.retro ? 'Picture: soft' : 'Picture: sharp'; };
   function picture() { opt.retro = !opt.retro; R.retro = opt.retro; R.resize(); save(); picLabel(); }
@@ -127,9 +127,10 @@
   $('oLen').onclick = () => { opt.len = (opt.len + 1) % LEN.length; save(); drawPick(); }; $('oLev').onclick = () => { opt.lev = (opt.lev + 1) % 3; save(); drawPick(); };
   $('oCam').onclick = () => { opt.close = 1 - opt.close; R.close = !!opt.close; save(); drawPick(); };
   document.querySelectorAll('.ver').forEach(e => e.textContent = VERSION);
+  $('oTime').onclick = () => { opt.night = 1 - opt.night; R.setNight(!!opt.night); save(); drawPick(); };
   $('oPace').onclick = () => { opt.speed = 1 - opt.speed; save(); drawPick(); };
   $('vs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { k, d } = b.dataset, o = k === 'a' ? 'b' : 'a'; do opt[k] = (opt[k] + +d + 8) % 8; while (opt[k] === opt[o]); save(); drawPick(); $('vs').querySelector(`[data-k=${k}][data-d="${d}"]`).focus(); snd.blip(1); };
   document.querySelectorAll('[data-act=sound]').forEach(b => b.onclick = sound);
-  const boot = () => { try { R = new Renderer($('c')); R.retro = opt.retro; R.close = !!opt.close; R.resize(); demo(); show('title'); addEventListener('resize', () => R.resize()); window.GHF = { tick, get M() { return M; }, R, get rep() { return rep; }, get mode() { return mode; } }; requestAnimationFrame(loop); } catch (e) { $('err').textContent = 'The 3D view could not start. This game needs WebGL turned on in the browser. (' + e.message + ')'; } };
+  const boot = () => { try { R = new Renderer($('c')); R.retro = opt.retro; R.close = !!opt.close; R.setNight(!!opt.night); R.resize(); demo(); show('title'); addEventListener('resize', () => R.resize()); window.GHF = { tick, get M() { return M; }, R, get rep() { return rep; }, get mode() { return mode; } }; requestAnimationFrame(loop); } catch (e) { $('err').textContent = 'The 3D view could not start. This game needs WebGL turned on in the browser. (' + e.message + ')'; } };
   Promise.race([document.fonts?.load('40px "Changa One"').catch(() => { }), new Promise(r => setTimeout(r, 1500))]).then(boot);
 }
