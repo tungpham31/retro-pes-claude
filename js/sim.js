@@ -224,7 +224,7 @@ class Match {
       else if (p.st === 'head') { p.vx *= .985; p.vz *= .985; }
       else if (p.st === 'kick' || p.st === 'throw') { p.vx *= .96; p.vz *= .96; }
       else { const k = Math.exp(-6 * dt); p.vx *= k; p.vz *= k; }
-      if (p.stD && p.stT >= p.stD) { const down = p.st === 'slide' || p.st === 'dive' || p.st === 'fall' || p.st === 'smother'; if (down && !(p === b.owner && p.gk && p.st !== 'dive')) this.setState(p, 'getup', .3); else this.setState(p, 'run', 0); }
+      if (p.stD && p.stT >= p.stD) { p.wall = false; const down = p.st === 'slide' || p.st === 'dive' || p.st === 'fall' || p.st === 'smother'; if (down && !(p === b.owner && p.gk && p.st !== 'dive')) this.setState(p, 'getup', .3); else this.setState(p, 'run', 0); }
     }
     p.y = p.st === 'head' ? Math.max(0, 1.0 * Math.sin(Math.min(1, p.stT / .6) * Math.PI)) * p.jump : p.st === 'dive' ? Math.sin(Math.min(1, p.stT / .6) * Math.PI) * p.jump : 0;
     if (p.kick) { p.kick.t -= dt; const far = b.owner === p && !(p.gk && !p.footed) && hyp(b.x - p.x, b.z - p.z) > 1.2; if (b.owner !== p && this.phase === 'play') p.kick = null; else if (far && p.kick.t <= 0 && p.kick.t > -.45) { p.vx += (b.x - p.x) * 14 * dt; p.vz += (b.z - p.z) * 14 * dt; p.stT = Math.min(p.stT, .1); } else if (p.kick.t <= 0) { const k = p.kick; p.kick = null; this.execute(p, k); } }
@@ -501,7 +501,7 @@ class Match {
     let az = c.aim !== undefined ? c.aim : Math.abs(c.mz) > .25 ? Math.sign(c.mz) * 2.75 : (this.gkOf(1 - tm).z > b.z * .2 ? -1 : 1) * 1.7;
         const e = (1.18 - p.sho) * (.5 + dist / 22) * (header ? 1.2 : this.strain(p, gx, az)) * .92 * (c.ai ? L : .75) * (header ? 1.7 + clamp((2.4 - this.space(tm, p.x, p.z)) / 1.4, 0, 1) * 1.8 : 1);
     az += this.gauss() * e * 3.6; const pw = c.pw; let h = pw < .25 ? .25 : pw < .8 ? lerp(.25, 2.0, (pw - .25) / .55) : lerp(2.0, 4.8, (pw - .8) / .2); h = Math.max(.12, h + this.gauss() * e * 1.7);
-    const fk = this.phase === 'play' && this.sp.type === 'freekick' && this.sp.taker === p && this.sp.taken === c, bend = fk && c.mx * d < -.3; const v = header ? 11.5 + 4 * p.air : (bend ? .86 : 1) * (PHYS.shotMin + PHYS.shotPower * pw + PHYS.shotSkill * p.sho), D = hyp(gx - b.x, az - b.z) || 1, rise = Math.max(0, h + D * D / v / v * PHYS.gravity / 2 - b.y) / D, T = D / (v * (1 - PHYS.shotRise * rise) * (1 - .006 * Math.min(D, 35))), roll = header ? 0 : pw < .5 ? v * .12 : -v * .06, curl = header ? 0 : clamp((az - b.z * .4) * .7, -3, 3) * d * Math.min(1, D / 18) * (bend ? 2.4 : 1), V = this.solve(gx, h, az, T, curl, roll);
+    const fk = this.phase === 'play' && this.sp.type === 'freekick' && this.sp.taker === p && this.sp.taken === c, bend = fk && c.mx * d < -.3; if (fk && dist > 14) { az += this.gauss() * .9 * (1.45 - p.sho); h = Math.max(.12, h + this.gauss() * .5 * (1.45 - p.sho)); } const v = header ? 11.5 + 4 * p.air : (bend ? .86 : 1) * (PHYS.shotMin + PHYS.shotPower * pw + PHYS.shotSkill * p.sho), D = hyp(gx - b.x, az - b.z) || 1, rise = Math.max(0, h + D * D / v / v * PHYS.gravity / 2 - b.y) / D, T = D / (v * (1 - PHYS.shotRise * rise) * (1 - .006 * Math.min(D, 35))), up = fk && pw > .38 && D > 14 ? 9.15 / D : 0, clear = up ? Math.sqrt(Math.max(0, 2 * (2.34 + this.gauss() * .3 * (1.5 - p.sho) - .11 - (h - .11) * up) / (PHYS.gravity * up * (1 - up)))) : 0, roll = header ? 0 : pw < .5 ? v * .12 : -v * .06, curl = header ? 0 : clamp((az - b.z * .4) * .7, -3, 3) * d * Math.min(1, D / 18) * (bend ? 2.4 : 1), V = this.solve(gx, h, az, Math.max(T, clear), curl, roll);   // clear: slow enough to rise over a wall and still dip under the bar
     this.release(p, V[0], clamp(V[1], -6, 11), V[2], curl, roll);
     b.shot = { p, t: this.t, counted: false }; this.pass = { team: tm, to: null, age: 0, shot: true }; this.stats[tm].shots++; if (Math.abs(az) < GW && h < GH) this.stats[tm].onTarget++;
     this.emit('shot', { team: tm, dist });
@@ -566,6 +566,10 @@ class Match {
       if (p.off || p.noTouch > 0 || p.st === 'fall' || p.st === 'getup') continue; const d = hyp(p.x - b.x, p.z - b.z);
       if (p.gk && this.inBox(p.team, b.x, b.z)) { if (this.gkTouch(p, d, sp)) return; continue; }
       if (p.st === 'slide') continue;
+      if (p.wall) { // a man in the wall stops only what strikes his body: over his head, or past his shoulder, it flies on
+        if (p.st !== 'head') { p.wall = false; continue; } const v = hyp(b.vx, b.vz) || 1; if (d > .55 || Math.abs((p.x - b.x) * b.vz - (p.z - b.z) * b.vx) / v > .36 || b.y > p.y + 1.88) continue;
+        const o = BallMotion.offBody(b, p.x, p.z, 0, 0, .8 + this.rnd() * .5); this.hit(o.vx + this.gauss(), clamp(o.into * (.05 + this.rnd() * .2), .3, 5), o.vz + this.gauss(), -1, this.gauss()); b.last = p; b.shot = null; this.pass = null; for (const q of this.players) if (q.wall) { q.wall = false; q.noTouch = .25; } this.emit('kick', { pow: 8 }); this.predict(); return;
+      }
       if (d < cd && d < 1.3) { cand = p; cd = d; }
     }
     if (!cand) return; const p = cand, tm = p.team, intended = this.pass && this.pass.to === p;
@@ -719,13 +723,13 @@ class Match {
     } else if (!user && !s.taken && s.t > (s.type === 'throwin' ? 1 : 1.7)) {
       const gd = hyp(d * HL - s.x, s.z), r = this.rnd(), c = { ai: true, mx: d, mz: 0, pw: .5 };
       c.k = s.type === 'penalty' ? 'shoot' : s.type === 'corner' ? (r < .88 ? 'loft' : 'pass') : s.type === 'goalkick' ? (r < .6 ? 'loft' : 'pass') : s.type === 'freekick' ? (gd < 28 && Math.abs(s.z) < 17 ? 'shoot' : gd < 45 && r < .7 ? 'loft' : 'pass') : 'pass';
-      if (c.k === 'shoot') { c.aim = (this.rnd() < .5 ? -1 : 1) * (2 + this.rnd()); c.pw = s.type === 'penalty' ? .3 + this.rnd() * .4 : .62 + this.rnd() * .12; } if (s.type === 'kickoff') c.mx = -d; this.takeSet(c);
+      if (c.k === 'shoot') { c.aim = (this.rnd() < .5 ? -1 : 1) * (s.type === 'penalty' ? 2 + this.rnd() : 2.5 + this.rnd() * .8); c.pw = s.type === 'penalty' ? .3 + this.rnd() * .4 : .62 + this.rnd() * .12; } if (s.type === 'kickoff') c.mx = -d; this.takeSet(c);
     }
     if (s.type === 'throwin') { b.x = p.x + Math.cos(p.h) * .15; b.z = p.z + Math.sin(p.h) * .15; b.y = 2.05; }
     if (s.taken && s.t >= s.at) {
       const c = s.taken; p.kick = null; b.last = p; if (hyp(c.mx, c.mz) < .3) { c.mx = Math.cos(s.a); c.mz = Math.sin(s.a); }
       if (s.type === 'throwin') { p.setThrow = true; b.z = Math.sign(b.z) * (HW - .05); this.setState(p, 'throw', .4); p.stT = .15; } else this.setState(p, 'kick', .35), p.stT = .1;
-      this.noOff = s.type !== 'freekick'; for (const q of this.players) q.wall = false; this.phase = 'play'; if (s.type === 'penalty') { const k = this.gkOf(1 - s.team); k.reactT = -.12; }
+      this.noOff = s.type !== 'freekick'; for (const q of this.players) if (q.wall) { q.wall = s.type === 'freekick' && c.k === 'shoot'; if (q.wall) { q.jump = .14 + q.air * .2; this.setState(q, 'head', .62); } } this.phase = 'play';   // the wall jumps as the ball is struck if (s.type === 'penalty') { const k = this.gkOf(1 - s.team); k.reactT = -.12; }
       const gkFoot = p.gk; if (gkFoot && c.k !== 'loft') { p.gk = false; this.execute(p, c); p.gk = true; } else this.execute(p, c); if (p.gk) p.noTouch = 1;
       if (s.type !== 'throwin') this.emit('whistle0', {});
     }

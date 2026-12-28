@@ -24,11 +24,11 @@ const Kits = {
 class Renderer {
   constructor(canvas) {
     this.canvas = canvas; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.retro = true;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; this.retro = true;
     const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog(0xc9b299, 130, 420);
     this.cam = new THREE.PerspectiveCamera(24, 16 / 9, 1, 900); this.look = new THREE.Vector3(0, 0, 0); this.cx = 0; this.cz = 0;
     s.add(this.hemi = new THREE.HemisphereLight(0xf2f1f4, 0x6e6a66, .67)); const sun = this.sun = new THREE.DirectionalLight(0xfff3e0, .85); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 40, bottom: -40, near: 10, far: 200 }); sun.shadow.bias = -.0012; s.add(sun, sun.target);
+    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 40, bottom: -40, near: 10, far: 200 }); sun.shadow.bias = -.0012; sun.shadow.radius = 1.6; s.add(sun, sun.target);
     this.mats = {}; this.men = []; this.t = 0; this.excite = 0;
     this.sky(); this.pitch(); this.ground(); this.fans(); this.goals(); this.ballMesh(); this.marker(); this.resize();
   }
@@ -72,7 +72,7 @@ class Renderer {
   }
   blades(mat) {   // the painted pitch is 5 cm a dot: a second, finer pattern of blades shows in close-ups and fades out with distance
     const t = this.tex(512, 512, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const v = Math.random() < .5 ? 40 + Math.random() * 50 : 165 + Math.random() * 80; g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},.38)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5 + Math.random() * 2, 5 + Math.random() * 12); } }, { repeat: [1, 1] });
-    mat.onBeforeCompile = q => { q.uniforms.uBlade = { value: t }; q.fragmentShader = 'uniform sampler2D uBlade;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1., .5 + texture2D(uBlade, vUv * vec2(36., 25.)).g, .12 + .88 * smoothstep(.015, .045, gl_FragCoord.w));'); };
+    mat.onBeforeCompile = q => { q.uniforms.uBlade = { value: t }; q.fragmentShader = 'uniform sampler2D uBlade;\n' + q.fragmentShader.replace('* getShadowMask()', '* mix(.36, 1., getShadowMask())').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1., .5 + texture2D(uBlade, vUv * vec2(36., 25.)).g, .12 + .88 * smoothstep(.015, .045, gl_FragCoord.w));'); };
   }
   // evening, or a night match under four floodlights: each player then throws a faint four-pointed star of shadows
   setNight(on) {
@@ -184,7 +184,7 @@ class Renderer {
     }
     if (ready > .01) { const g = (v, w) => lerp(v, w, ready * .8), k = 1 - amp * .5; kL = g(kL, kL + .34 * k); kR = g(kR, kR + .34 * k); lL -= .24 * k * ready; lR -= .24 * k * ready; hy -= .045 * ready; sp = g(sp, .24); aL = g(aL, -.12 - aL * .3); aR = g(aR, -.12 - aR * .3); zL = g(zL, .36); zR = -zL; fL = fR = g(fL, -.95); }
     { const G = m.gait, e = a * (1 - ready); aL *= lerp(1, G[1], e); aR *= lerp(1, G[1], e); fL += G[2] * e; fR += G[2] * e; zL += G[3] * e; zR -= G[3] * e; sp += G[4] * run; kL *= lerp(1, G[5], run); kR *= lerp(1, G[5], run); tw *= lerp(1, G[7], e); rz += cs * G[8] * e; hd += G[4] * -.4 * run; }   // everybody runs in their own way
-    const st = p.st;
+    const st = p.wall && p.st === 'head' ? 'run' : p.st;
     if (st === 'kick') { // a side-foot pass is short and turned out, a long ball leans back, a shot swings through the whole body
       const K = p.kk === 'shoot' ? [1.15, -1.45, .26, .5] : p.kk === 'loft' ? [.95, -1.3, -.16, .3] : [.5, -.7, .16, .2], c = p.kk === 'shoot' ? .45 : .35, f = q < c ? q / c : 1, k = q < c ? 0 : (q - c) / (1 - c), e = Math.min(1, k * 2.4), end = k > .55 ? 1 - (k - .55) * 1.5 : 1;
       lR = lerp(lerp(.1, K[0], f), K[1], e) * end; kR = q < c ? lerp(.4, K[0] * 1.5, f) : Math.max(.08, K[0] * 1.5 * (1 - e)); lL = lerp(-.45, .18, Math.min(1, q * 1.6)); kL = .34 - .16 * e; hy = .9 + .03 * e; sp = K[2] + (p.kk === 'shoot' ? .18 * e : 0); tw = lerp(-K[3], K[3] * .9, e); aL = lerp(.5, -1.15, f) * end; aR = lerp(-.3, .85, f) * end; fL = -.5; fR = -.7; zL = lerp(.3, .95, f); zR = -.55; rz = p.kk === 'shoot' ? .1 * f : 0; }
@@ -243,7 +243,7 @@ class Renderer {
   draw(f, dt) {
     this.t += dt; const k = f.k ?? 1, b = f.ball, bx = lerp(b.ox, b.x, k), by = lerp(b.oy, b.y, k), bz = lerp(b.oz, b.z, k);
     f.players.forEach((p, i) => { const m = this.men[i]; m.root.visible = !p.off; if (p.off) return; m.root.position.set(lerp(p.ox, p.x, k), lerp(p.oy, p.y, k), lerp(p.oz, p.z, k)); m.taker = f.taker === p; m.guard = p.wall ? 1 : Math.max(0, (m.guard || 0) - dt * 1.6);
-      if (m.guard && !p.wall && m.wasWall) m.hopT = b.shot || b.vy > 1.5 ? this.t : -9; m.wasWall = p.wall; const hu = this.t - (m.hopT ?? -9) - (i % 3) * .035; m.hop = hu > 0 && hu < .5 ? Math.sin(hu / .5 * Math.PI) : 0; m.root.position.y += m.hop * .42;   // the wall jumps as the ball is struck
+      m.hop = p.wall ? Math.min(1, p.y / .25) : 0;   // the wall's jump comes from the match itself
       p.eye = f.holder === i ? p.h : Math.hypot(b.x - p.x, b.z - p.z) > .8 ? Math.atan2(b.z - p.z, b.x - p.x) : undefined; this.pose(m, f.sad === p ? { ...p, vx: 0, vz: 0, st: 'sad' } : p, f.holder === i, this.t); const sh = this.night ? 1 : p.z > 24 || p.x > 37 ? .66 : 1; m.sh = lerp(m.sh ?? sh, sh, .15); m.mesh.material.color.setScalar(m.sh); });
     this.referee(b, dt, f.view); this.ball.position.set(bx, Math.max(by, .11) + .035, bz); const v = hyp(b.vx, b.vz); if (v > .2) this.ball.rotateOnWorldAxis(new THREE.Vector3(b.vz / v, 0, -b.vx / v), v * dt / .145); this.blob.position.set(bx + (this.night ? 0 : .07 + by * .1), .025, bz + (this.night ? 0 : .03)); this.blob.scale.setScalar(1 + by * .12); this.blob.material.opacity = .62 / (1 + Math.max(0, by - .11) * .25);
     const c = f.ctrl; const markOn = !!c && (!f.view || f.view === 'low'); this.mark.visible = markOn && f.view !== 'low'; if (markOn) { this.mark.position.set(lerp(c.ox, c.x, k), 0, lerp(c.oz, c.z, k)); this.arrow.position.y = 2.65 + c.y + Math.sin(this.t * 6) * .07; this.arrow.rotation.y = this.t * 2; }

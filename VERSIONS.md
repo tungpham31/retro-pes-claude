@@ -344,3 +344,13 @@ Feet have an ankle: the sole lies flat on the grass, the heel lifts at push-off,
 Shorts are wider and longer, and the hem lags behind the thigh.
 Checks: full match, team screen, replay, night, set pieces, all eight kits, online goals and strip: no page errors. 62 draw calls.
 Next: player shadows in the clip are softer and lighter; the wall's jump does not block; sprint lead.
+
+## v28 (28 Dec 2026), copy in golden-hour-football-v28/
+Free kicks and shadows. Changed: sim.js (wall, free-kick shots), render.js, main.js (version). physics.js and net.js are the same as v24.
+Fault found: any man in the wall within 1.15 m headed the ball, so the wall stopped 386 of 400 direct free kicks and none went in. The v25 note that the wall does not block high balls was wrong.
+Now: the wall really jumps (14 to 34 cm, by heading skill) and stops only a ball that strikes a body (within 36 cm of his middle, below his head). It rebounds off him.
+A free kick of more than a light tap from over 14 m is slow enough to rise over the wall and dip, aimed nearer the posts, with some error.
+Checks: wall.js, 400 computer free kicks: wall 78, keeper 265, straight in 16, wide or over 18, other 23. fk2.js, played kicks by power (120 each): wall 63 at a light tap, 14 to 17 at medium to strong, goals 5 to 17; a full bar always goes over.
+Shadows on the grass are lighter and have a softer edge, by eye against the clip.
+Checks: full match, team screen, replay, night, set pieces, crosses, turning 0 of 60 lost, online basic, goals, drop and strip: no page errors. 16 matches: 10.3 shots, 1.6 goals a match. Corners as before (87 of 240 lead to a shot).
+Next: sprint lead; a full bar always missing from a free kick; the crowd and boards against the clip.
