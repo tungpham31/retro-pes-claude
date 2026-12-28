@@ -335,3 +335,12 @@ Speed of the steps is unchanged. stride.js draws one stride from the side and be
 Corners looked at: 87 of 240 lead to a shot in v24 (36%). No change made.
 Checks: full match, team screen, replay, night, set pieces, online goals and strip: no page errors. 62 draw calls.
 Next: feet have no ankle joint, so the toe dips at landing; loose shorts; the wall's jump does not block; sprint lead.
+
+## v27 (28 Dec 2026), copy in golden-hour-football-v27/
+Brightness of the players, ankles, shorts. Changed: body.js, render.js, teams.js (two kit creams are now white), main.js (version). Drawing only: sim.js, physics.js and net.js are the same as v26.
+Measured on screenshots at match distance: white shorts in the clip average (170, 186, 198); v26 had about (96, 124, 112) and looked yellow. Light grass in the clip (120, 138, 90), v26 (127, 153, 91).
+Now pale cloth is lifted most and strong colours least, whites are slightly cool, skin keeps its warmth, very bright spots are held back. Grass is a little less green.
+Feet have an ankle: the sole lies flat on the grass, the heel lifts at push-off, toes hang in the air and point in a shot. The hip height is now worked out from the real shin angle (v26 had its sign wrong, so feet sank or floated by a few centimetres).
+Shorts are wider and longer, and the hem lags behind the thigh.
+Checks: full match, team screen, replay, night, set pieces, all eight kits, online goals and strip: no page errors. 62 draw calls.
+Next: player shadows in the clip are softer and lighter; the wall's jump does not block; sprint lead.
