@@ -354,3 +354,11 @@ Checks: wall.js, 400 computer free kicks: wall 78, keeper 265, straight in 16, w
 Shadows on the grass are lighter and have a softer edge, by eye against the clip.
 Checks: full match, team screen, replay, night, set pieces, crosses, turning 0 of 60 lost, online basic, goals, drop and strip: no page errors. 16 matches: 10.3 shots, 1.6 goals a match. Corners as before (87 of 240 lead to a shot).
 Next: sprint lead; a full bar always missing from a free kick; the crowd and boards against the clip.
+
+## v29 (28 Dec 2026), copy in golden-hour-football-v29/
+Stadium. Changed: render.js, sim.js (one line, free kicks with a nearly full bar), main.js (version).
+Measured in the clip (14:06 and 14:24): the crowd averages about 83 to 93 out of 255, with strong black, white and club-colour contrast. Ours was dark and muddy; now about 90 to 113 in the places measured.
+Advertising boards are lit as if from the front: clean white, strong colours. Rails brighter. The blank dark strip along the upper tier now carries cloth banners with made-up slogans.
+Free kicks: a nearly full bar (0.95) went over in 111 of 120, now 40 of 120. Lower power is unchanged.
+Checks: full match, team screen, replay, night, set pieces, online basic, goals and strip: no page errors. 63 draw calls.
+Next: sprint lead; crowd in the home club's colours; a tunnel and openings in the stands as in the clip.
