@@ -1,5 +1,5 @@
 {
-  const VERSION = 'v20';
+  const VERSION = 'v21';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, cheerAt = 0, refT = 0, lowT = 0, low = null, lastOpp = null, hintT = 0;
   let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, night: 0, form: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
@@ -8,7 +8,7 @@
   let side = 0, on = null; const pace = () => PACE[on ? on.set.speed : opt.speed][1];
 
   // ---------- input ----------
-  const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyS: 'pass', KeyA: 'shoot', KeyD: 'loft', KeyW: 'through', Space: 'sprint', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyQ: 'switch', KeyE: 'close' };
+  const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyS: 'pass', KeyA: 'loft', KeyD: 'shoot', KeyW: 'through', Space: 'sprint', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyQ: 'q', KeyE: 'close' };
   const held = {}, tap = {}, pad = {}; let padPrev = {};
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT') return; const k = KEYS[e.code];
@@ -27,18 +27,24 @@
     if (pad.start && !padPrev.start) togglePause(); if (pad.pass && !padPrev.pass) { if (rep) endReplay(); else if (mode !== 'match' || paused) { const s = [...document.querySelectorAll('.screen')].find(x => !x.hidden), a = document.activeElement; (s?.contains(a) && a.click ? a : s?.querySelector('button'))?.click(); } }
     const mv = Math.abs(pad.mx) > .6 ? Math.sign(pad.mx) : Math.abs(pad.mz) > .6 ? Math.sign(pad.mz) : 0; if (mv && !padPrev.mv && (mode !== 'match' || paused)) menuKey({ code: mv > 0 ? 'ArrowRight' : 'ArrowLeft', preventDefault() { } }); padPrev = { ...pad, mv };
   }
-  let aim = null;
+  // Q is the through ball when your side has the ball, and changes player when it does not. The press is judged once, when it happens.
+  // Just after the ball changes hands the finger still means the old thing, so for a quarter of a second neither happens
+  let aim = null; const Q = { mine: false, t: -9, down: false, as: null };
+  function keyQ(down) {
+    const b = M.ball, mine = M.phase === 'set' ? M.sp.team === side : b.owner ? b.owner.team === side : !!M.pass && M.pass.team === side; if (M.t < Q.t) Q.t = -9;
+    if (mine !== Q.mine) { Q.mine = mine; Q.t = M.t; } if (down && !Q.down) Q.as = M.phase === 'play' && M.t - Q.t < .25 ? null : mine ? 'through' : 'switch'; if (!down || Q.as === 'through' && !mine) Q.as = null; Q.down = down; return Q.as;
+  }
   function input() {
     const at = k => { let t = tap[k] ? 1 : 0; for (const c in KEYS) if (KEYS[c] === k && held[c]) t = Math.max(t, held[c]); return t; }, on = k => at(k) > 0, axis = (a, b) => Math.sign(at(a) - at(b)); let mx = axis('r', 'l'), mz = axis('d', 'u');   // both arrows of a pair down: the newer one counts const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     const o = { mx: mx || clamp(pad.mx || 0, -1, 1), mz: mz || clamp(pad.mz || 0, -1, 1) }; if (low) { const c = Math.cos(low.a), s = Math.sin(low.a), X = o.mx, Y = o.mz; o.mx = -s * X - c * Y; o.mz = c * X - s * Y; } // behind the taker, up means forwards
-    for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint', 'close']) o[k] = !!(on(k) || pad[k]); for (const k in tap) delete tap[k];
+    for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint', 'close']) o[k] = !!(on(k) || pad[k]); const q = keyQ(on('q')); if (q) o[q] = true; for (const k in tap) delete tap[k];
     // fingers never leave two arrows at the same instant: a kick still goes the way they pointed a moment ago
     const now = performance.now(), n = (o.mx ? 1 : 0) + (o.mz ? 1 : 0); if (n && (!aim || n >= aim.n || now - aim.t > 110 || o.mx * aim.mx + o.mz * aim.mz < .5)) aim = { mx: o.mx, mz: o.mz, n, t: now }; if (aim && now - aim.t < 160 && !low) { o.ax = aim.mx; o.az = aim.mz; } return o;
   }
 
   // ---------- screens ----------
   const show = id => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('ui').hidden = mode !== 'match'; if (id) (id === 'pick' ? $('kick') : $(id).querySelector('button'))?.focus({ preventScroll: true }); };
-  const KEYHELP = [['Arrows', 'Move and aim', 'Move'], ['S', 'Short pass', 'Close down the ball'], ['W', 'Through ball', 'Goalkeeper comes out'], ['D', 'Long ball or cross', 'Slide tackle'], ['A', 'Shoot (hold for power)', 'Team-mate presses'], ['Space', 'Sprint', 'Sprint'], ['E', 'Close control', ''], ['Q', '', 'Change player'], ['Esc', 'Pause', 'Pause']];
+  const KEYHELP = [['Arrows', 'Move and aim', 'Move'], ['S', 'Short pass', 'Close down the ball'], ['A', 'Long pass or cross', 'Slide tackle'], ['Q', 'Through ball', 'Change player'], ['D', 'Shoot (hold for power)', 'Team-mate presses'], ['Space', 'Sprint', 'Sprint'], ['E', 'Close control', ''], ['W', '', 'Goalkeeper comes out'], ['Esc', 'Pause', 'Pause']];
   for (const k of document.querySelectorAll('.keys')) k.innerHTML = KEYHELP.map(([a, b, c]) => { const low = c.charAt(0).toLowerCase() + c.slice(1); return `<div><kbd>${a}</kbd><span>${b === c ? b : b && c ? b + '. Defending: ' + low : b || 'Defending: ' + low}</span></div>`; }).join('');
   function shirt(cv, T, num = 10) {
     const g = cv.getContext('2d'), w = cv.width = 300, h = cv.height = 260, t = document.createElement('canvas'); t.width = 512; t.height = 230; Kits.paint(t.getContext('2d'), 512, 230, T, num); g.clearRect(0, 0, w, h);
@@ -126,7 +132,7 @@
     g.fillStyle = '#fff'; g.beginPath(); g.arc(X(M.ball.x), Z(M.ball.z), 6, 0, 7); g.fill();
   }
   const plate = (id, p) => { const e = $(id); if (e.dataset.p === p.id + p.name) return; e.dataset.p = p.id + p.name; e.querySelector('.cond').outerHTML = cond(p); e.querySelector('b').textContent = p.num; e.querySelector('span').textContent = p.name; e.querySelector('small').textContent = p.role; };
-  const HELP = [['S', 'pass'], ['W', 'through ball'], ['D', 'cross, long ball'], ['A', 'shoot (hold)'], ['Space', 'sprint'], ['E', 'close control']], HELPD = [['S', 'close down'], ['D', 'slide tackle'], ['A', 'team-mate press'], ['W', 'keeper out'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { freekick: [['Left / Right', 'pick a corner'], ['A', 'shoot (hold)'], ['Back + A', 'curl it'], ['S', 'short pass'], ['D', 'cross']], throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['D', 'long throw']], penalty: [['Left / Right', 'pick a corner'], ['A', 'hold, then let go']] };
+  const HELP = [['S', 'pass'], ['A', 'long pass, cross'], ['Q', 'through ball'], ['D', 'shoot (hold)'], ['Space', 'sprint'], ['E', 'close control']], HELPD = [['S', 'close down'], ['A', 'slide tackle'], ['W', 'keeper out'], ['D', 'team-mate press'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { freekick: [['Left / Right', 'pick a corner'], ['D', 'shoot (hold)'], ['Back + D', 'curl it'], ['S', 'short pass'], ['A', 'cross']], throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['A', 'long throw']], penalty: [['Left / Right', 'pick a corner'], ['D', 'hold, then let go']] };
   let hudKey = '';
   function hud(dt) {
     $('sc').textContent = `${M.score[0]} : ${M.score[1]}`; const lim = M.half * 2700, c = Math.min(M.clock, lim), ex = M.clock > lim ? `+${Math.floor((M.clock - lim) / 60) + 1}` : ''; $('clock').textContent = `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(Math.floor(c % 60)).padStart(2, '0')}`; $('half').textContent = (M.half === 1 ? '1st' : '2nd') + (ex ? ' ' + ex : '');

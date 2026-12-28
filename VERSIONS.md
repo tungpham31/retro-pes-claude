@@ -281,3 +281,9 @@ Gaps for v21:
 1. Kit colours are paler than in the clip, and shirts have no sleeve badge or sponsor. Faces from the front are still plain.
 2. Free-kick taker choice, wall jump, taker with hands on hips.
 3. Never tried on a real Mac graphics card.
+
+## v21 (27 Dec 2026), copy in golden-hour-football-v21/
+the owner's keys: S short pass, A long pass (cross), Q through ball, D shoot, Space sprint. Only main.js changed.
+Defending: S close down, A slide tackle, D team-mate presses, Q change player, W goalkeeper out. W still works as a spare through ball. E, Shift and Esc as before.
+Q is judged once, when pressed. For a quarter of a second after the ball changes hands it neither plays a through ball nor changes player, and a Q held while losing the ball does nothing.
+Checks (newkeys.js): every key with and without the ball, Q 3, 10 and 25 frames after a change of possession, set-piece hints, a full match and online matches, no page errors.
