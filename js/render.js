@@ -138,7 +138,9 @@ class Renderer {
     const st = p.st;
     if (st === 'kick') { const f = q < .35 ? q / .35 : 1, k = q < .35 ? 0 : (q - .35) / .65; lR = lerp(lerp(.2, 1.05, f), -1.25, Math.min(1, k * 2.2)) * (k > .6 ? 1 - (k - .6) * 1.6 : 1); kR = q < .35 ? 1.3 * f : Math.max(.05, 1.3 - k * 4); lL = -.1; kL = .22; aL = -1; aR = .7; zL = .8; zR = -.7; sp = .12; tw = lerp(-.4, .4, k); }
     else if (st === 'slide') { const e = Math.min(1, q * 6); rx = -1.12 * e; lR = -.35; kR = .05; lL = -.9; kL = 1.5; aL = .9; aR = .7; zL = .9; zR = -.9; sp = .55; hy = .82; }
-    else if (st === 'dive') { const e = Math.min(1, q * 4.5); rz = p.side * 1.42 * e; aL = aR = -2.85; fL = fR = -.1; lL = -.2; lR = .35; kL = .3; kR = .8; sp = 0; }
+    else if (st === 'dive') { const e = Math.min(1, q * 4.5), hi = clamp((p.jump - .3) / .5, 0, 1); // low: flat along the ground; high: stretched up into the corner
+      rz = p.side * lerp(1.52, 1.12, hi) * e; const top = lerp(-2.45, -3.05, hi); aL = aR = lerp(-.8, top, e); fL = fR = -.08; lL = lerp(-.55, -.1, hi); lR = lerp(-.1, .45, hi); kL = lerp(.9, .25, hi); kR = lerp(.25, .9, hi); sp = lerp(.18, -.12, hi); }
+    else if (st === 'smother') { const e = Math.min(1, q * 5); rz = p.side * 1.45 * e; aL = aR = -1.5; fL = fR = -.55; zL = -.1; zR = .1; lL = -.9 * e; lR = -.6 * e; kL = 1.4 * e; kR = 1.1 * e; sp = .5 * e; hd = .2; }
     else if (st === 'fall') { rx = 1.42 * Math.min(1, q * 4); aL = aR = -2.2; lL = .15; lR = -.1; kR = .7; sp = -.1; }
     else if (st === 'getup') { rx = .75 * (1 - q); hy = lerp(.55, .92, q); lL = -1.2 * (1 - q); kL = 1.7 * (1 - q); kR = 1.4 * (1 - q); aL = aR = -.6 * (1 - q); }
     else if (st === 'head') { aL = -.9; aR = -.9; zL = .9; zR = -.9; lL = .3; lR = .1; kL = .9; kR = .7; sp = q < .4 ? -.25 : .3; hd = q < .4 ? -.35 : .4; if (p.id % 11 === 0) { aL = aR = -2.9; zL = .1; zR = -.1; } }

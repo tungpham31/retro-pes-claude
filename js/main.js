@@ -1,5 +1,5 @@
 {
-  const VERSION = 'v6';
+  const VERSION = 'v7';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, cheerAt = 0, refT = 0, lowT = 0, low = null, lastOpp = null, hintT = 0;
   let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
@@ -76,7 +76,7 @@
   }
 
   // ---------- replay ----------
-  const PF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'h', 'phase', 'st', 'stT', 'stD', 'side', 'vx', 'vz', 'wx', 'wz', 'off', 'id'], BF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'vx', 'vz'];
+  const PF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'h', 'phase', 'st', 'stT', 'stD', 'side', 'jump', 'vx', 'vz', 'wx', 'wz', 'off', 'id'], BF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'vx', 'vz'];
   const grab = (o, f) => { const r = {}; for (const k of f) r[k] = o[k]; return r; }, holder = () => { const o = M.ball.owner; if (o && o.gk && !o.footed) return M.players.indexOf(o); return -1; };
   const record = () => { rec.push({ players: M.players.map(p => grab(p, PF)), ball: grab(M.ball, BF), holder: holder(), goal: M.phase === 'goal' }); if (rec.length > 620) rec.shift(); };
   const chrome = on => { for (const i of ['tag', 'hint', 'radar', 'me', 'op']) $(i).hidden = !on; };
