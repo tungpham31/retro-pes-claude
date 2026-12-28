@@ -205,3 +205,14 @@ Gaps for v15:
 1. Put v9 to v14 beside the clips (needs the owner's Mac online).
 2. All players run with the same stride; tackles and shielding have few variants.
 3. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.
+
+## v15 (27 Dec 2026), copy in golden-hour-football-v15/
+Not put beside the clips: the owner's Mac was offline.
+Animation only; the 48-match and 480-cross results are identical to v14.
+Running: every player has their own stride length, arm carriage, lean, knee lift, bounce, shoulder roll and step rate.
+Tackling: standing tackles had no leg movement at all. Now a side-foot block, a long poke, or a hook round from behind, on the side the ball
+is; a missed one is a lunge that has to recover. Shielding: a player nearly still on the ball drops low, arms out, against the opponent.
+Fixed: dark specks of shorts showing through the back of the shirt at a sprint.
+Gaps for v16:
+1. Put v9 to v15 beside the clips. This now matters more than any other item: the remaining gaps are guesses without it.
+2. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.

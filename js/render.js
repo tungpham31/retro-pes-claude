@@ -142,12 +142,12 @@ class Renderer {
     [...teams, { ...teams[0], code: 'REF' }].forEach((T0, tm) => { for (let i = 0; i < (tm === 2 ? 1 : 11); i++) {
       const id = tm * 11 + i, R = n => { const x = Math.sin(id * 91.7 + n * 37.3 + T0.code.charCodeAt(0)) * 9999; return x - Math.floor(x); }, hs = R(3);
       const m = Body.build(this, { T: i ? T0 : gkc[tm], num: NUMS[i], name: T0.players[i], skin: skins[R(1) * 5 | 0], hair: hairs[(R(1) * 5 | 0) === 2 || (R(1) * 5 | 0) === 3 ? (R(2) < .6 ? 3 : 0) : [0, 1, 3, 1, 0, 2, 4, 3][R(2) * 8 | 0]], bald: hs < .1, long: hs >= .87, band: hs > .94 || (hs > .74 && hs < .78), R, gk: !i && tm < 2, ref: tm === 2, boot: ['#1a1418', '#e9e4da', '#b8372a'][R(4) * 3 | 0] }, hs < .1 ? 0 : hs < .38 ? 1 : hs < .72 ? 2 : hs < .87 ? 3 : 4);
-      const k = 1.05 + R(6) * .06, w = k * (.98 + R(5) * .11); m.root.scale.set(w, k, w); this.scene.add(m.root); m.card = tm === 2 ? this.mesh(new THREE.BoxGeometry(.09, .13, .01), new THREE.MeshBasicMaterial({ color: 0xffd93b }), 0, -.4, 0, m.fR) : null; if (m.card) m.card.visible = false; this.men.push(m);
+      const k = 1.05 + R(6) * .06, w = k * (.98 + R(5) * .11); m.root.scale.set(w, k, w); m.gait = [.9 + R(31) * .2, .75 + R(32) * .5, (R(33) - .5) * .7, R(34) ** 2 * .3, (R(35) - .5) * .2, .85 + R(36) * .3, R(37) * .025, .7 + R(38) * .9, (R(39) - .5) * .08]; this.scene.add(m.root); m.card = tm === 2 ? this.mesh(new THREE.BoxGeometry(.09, .13, .01), new THREE.MeshBasicMaterial({ color: 0xffd93b }), 0, -.4, 0, m.fR) : null; if (m.card) m.card.visible = false; this.men.push(m);
     } });
   }
   pose(m, p, holding, t) {
     const s = hyp(p.vx, p.vz), a = clamp(s / 7.5, 0, 1), sn = Math.sin(p.phase), cs = Math.cos(p.phase), R = m.root.rotation, q = p.stD ? clamp(p.stT / p.stD, 0, 1) : 0;
-    const run = clamp((s - 4.6) / 2.6, 0, 1), amp = clamp(s / 4.5, 0, 1) * lerp(.5, .84, run);   // run: 0 = jog, 1 = sprint
+    const run = clamp((s - 4.6) / 2.6, 0, 1), amp = clamp(s / 4.5, 0, 1) * lerp(.5, .84, run) * m.gait[0];   // run: 0 = jog, 1 = sprint
     const dt = clamp(t - (m.pt ?? t), 0, .1), ease = (k, v, r = 7) => m[k] = lerp(m[k] ?? v, v, 1 - Math.exp(-r * dt)); m.pt = t;
     const dir = p.watch && s > .4 ? Math.atan2(p.vz, p.vx) - p.h : 0, fw = ease('fw', Math.cos(dir), 12), sd = ease('sd', Math.abs(Math.sin(dir)), 12);   // which way the feet go compared with the chest
     let lL = -sn * amp * fw - run * .22 * (1 + sn), lR = sn * amp * fw - run * .22 * (1 - sn), fold = q => Math.max(0, Math.cos(q - .35 * run)) ** 1.2 * amp * lerp(1.6, 2.35, run) + .14, kL = fold(p.phase), kR = fold(p.phase + Math.PI), aL = sn * a * lerp(.5, 1.15, run), aR = -sn * a * lerp(.5, 1.15, run), fL = -.3 - a * lerp(.8, 1.3, run), fR = fL, zL = lerp(.2, .3, run), zR = -zL, sp = a * lerp(.08, .34, run), hy = .925 + Math.abs(cs) * a * lerp(.03, .065, run) - run * .02, rx = 0, rz = 0, hd = 0, tw = -sn * a * lerp(.1, .24, run), wide = 0;
@@ -159,6 +159,7 @@ class Renderer {
       aL = g(aL, lerp(-.08, .32, hip)); aR = g(aR, lerp(.02, .32, hip)); zL = g(zL, lerp(.17, .8, hip)); zR = -zL; fL = fR = g(fL, lerp(-.28, -.75, hip)); bend = hip * e * 1.75;
     }
     if (ready > .01) { const g = (v, w) => lerp(v, w, ready * .8), k = 1 - amp * .5; kL = g(kL, kL + .34 * k); kR = g(kR, kR + .34 * k); lL -= .24 * k * ready; lR -= .24 * k * ready; hy -= .045 * ready; sp = g(sp, .24); aL = g(aL, -.12 - aL * .3); aR = g(aR, -.12 - aR * .3); zL = g(zL, .36); zR = -zL; fL = fR = g(fL, -.95); }
+    { const G = m.gait, e = a * (1 - ready); aL *= lerp(1, G[1], e); aR *= lerp(1, G[1], e); fL += G[2] * e; fR += G[2] * e; zL += G[3] * e; zR -= G[3] * e; sp += G[4] * run; kL *= lerp(1, G[5], run); kR *= lerp(1, G[5], run); hy += Math.abs(cs) * G[6] * e; tw *= lerp(1, G[7], e); rz += cs * G[8] * e; hd += G[4] * -.4 * run; }   // everybody runs in their own way
     const st = p.st;
     if (st === 'kick') { // a side-foot pass is short and turned out, a long ball leans back, a shot swings through the whole body
       const K = p.kk === 'shoot' ? [1.15, -1.45, .26, .5] : p.kk === 'loft' ? [.95, -1.3, -.16, .3] : [.5, -.7, .16, .2], c = p.kk === 'shoot' ? .45 : .35, f = q < c ? q / c : 1, k = q < c ? 0 : (q - c) / (1 - c), e = Math.min(1, k * 2.4), end = k > .55 ? 1 - (k - .55) * 1.5 : 1;
@@ -180,6 +181,13 @@ class Renderer {
     if (st === 'run' && s > 2.2 && p.wx !== undefined) { // turning: lean in, drop the hips and plant the outside leg; braking: sit back on the heels
       const w = hyp(p.wx, p.wz), c = (p.vx * p.wz - p.vz * p.wx) / s, back = w < .5 ? 1 : clamp((.35 - (p.vx * p.wx + p.vz * p.wz) / (s * w)) * 1.4, 0, 1); rz = clamp(c * .055, -.36, .36); const t = Math.min(1, Math.abs(rz) / .3); hy -= t * .07 + back * .09; wide = t * .22 * Math.sign(rz || 1); zL += .5 * t + .4 * back; zR -= .5 * t + .4 * back;
       if (back > .05) { sp = lerp(sp, -.12, back); lL = lerp(lL, -.75, back); lR = lerp(lR, -.25, back); kL = lerp(kL, .45, back); kR = lerp(kR, .8, back); }
+    }
+    if (p.shield > 0 && st === 'run') { // back into the man, low, elbows out
+      const e = Math.min(1, p.shield) * (1 - a * .4), o = p.shieldSide; kL = lerp(kL, kL + .45, e); kR = lerp(kR, kR + .45, e); lL -= .32 * e; lR -= .32 * e; hy -= .06 * e; sp = lerp(sp, .3, e); rz = lerp(rz, o * -.13, e); aL = lerp(aL, .1, e); aR = lerp(aR, .1, e); zL = lerp(zL, o < 0 ? 1.15 : .7, e); zR = lerp(zR, o > 0 ? -1.15 : -.7, e); fL = lerp(fL, -.7, e); fR = lerp(fR, -.7, e); }
+    if (st === 'lunge' || (p.jab > 0 && st === 'run')) { // going for the ball: 0 block, 1 long poke, 2 hook round from behind
+      const e = st === 'lunge' ? Math.sin(Math.min(1, q * 1.15) * Math.PI * .86) : Math.sin(p.jab / .34 * Math.PI), k = p.jabKind || 0, R = p.jabSide > 0, reach = [-.75, -1.2, -.95][k], bend = [.45, .08, .75][k], back = [.25, .62, .3][k], out = [.2, .05, .5][k];
+      if (R) { lR = lerp(lR, reach, e); kR = lerp(kR, bend, e); lL = lerp(lL, back, e); kL = lerp(kL, .75, e); wide = lerp(wide, -out, e); } else { lL = lerp(lL, reach, e); kL = lerp(kL, bend, e); lR = lerp(lR, back, e); kR = lerp(kR, .75, e); wide = lerp(wide, out, e); }
+      hy -= [.05, .16, .08][k] * e; sp = lerp(sp, [.3, .12, .4][k], e); tw = lerp(tw, R ? .3 : -.3, e); aL = lerp(aL, R ? -.7 : .6, e); aR = lerp(aR, R ? .6 : -.7, e); zL = lerp(zL, .85, e); zR = lerp(zR, -.85, e);
     }
     if (p.trap > 0 && st === 'run') { const e = Math.sin(p.trap / .26 * Math.PI); lR = lerp(lR, -.62, e); kR = lerp(kR, .5, e); sp = lerp(sp, .16, e); zL += .5 * e; zR -= .45 * e; }   // first touch: a cushioned foot out in front
     if (p.lean > 0 && st === 'run') { // shoulder to shoulder: into each other, the defender's arm across, the runner's arm held out to shield

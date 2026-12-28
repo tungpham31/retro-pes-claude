@@ -208,7 +208,7 @@ class Match {
     const v = Math.min(this.top(p, sprint), d * 2.6 + .4); this.steer(p, dx / d * v, dz / d * v, dt); p.spr = sprint && d > 3; return d;
   }
   updatePlayer(p, dt, inp) {
-    const b = this.ball; p.noTouch = Math.max(0, p.noTouch - dt); p.tackCd = Math.max(0, p.tackCd - dt); p.trap = Math.max(0, p.trap - dt); p.lean = Math.max(0, p.lean - dt * 5); p.stT += dt; p.spr = false;
+    const b = this.ball; p.noTouch = Math.max(0, p.noTouch - dt); p.tackCd = Math.max(0, p.tackCd - dt); p.trap = Math.max(0, p.trap - dt); p.jab = Math.max(0, (p.jab || 0) - dt); p.shield = Math.max(0, (p.shield || 0) - dt * 4); p.lean = Math.max(0, p.lean - dt * 5); p.stT += dt; p.spr = false;
     if (p.st !== 'run') {
       if (p.st === 'slide') { const k = Math.exp(-2.6 * dt); p.vx *= k; p.vz *= k; if (this.phase === 'play' && p.stT < .6) this.slideHit(p); }
       else if (p.st === 'dive') { const k = Math.exp((p.stT > .55 ? -7 : -.4) * dt); p.vx *= k; p.vz *= k; }
@@ -238,7 +238,7 @@ class Match {
       if (s > 1.2 && !p.watch) want = Math.atan2(p.vz, p.vx); else if (b.owner !== p && this.phase !== 'goal') want = Math.atan2(b.z - p.z, b.x - p.x);
       if (want !== null && p.st === 'run') { const w = p.watch ? 8 : 11; p.h += clamp(angDiff(want, p.h), -w * dt, w * dt); }
     }
-    p.phase += s * dt * lerp(2.5, 1.6, clamp((s - 2) / 5.5, 0, 1));   // short steps at a jog, long ones at a sprint
+    p.phase += s * dt * lerp(2.5, 1.6, clamp((s - 2) / 5.5, 0, 1)) * (.93 + (p.id * 7 % 11) * .014);   // short steps at a jog, long ones at a sprint
     if (p.spr && s > 6) p.stam = Math.max(.25, p.stam - dt * .010 * (240 / this.halfSec)); else p.stam = Math.min(1, p.stam + dt * .004 * (240 / this.halfSec));
   }
   humanMove(p, dt, inp) {
@@ -581,8 +581,9 @@ class Match {
     const b = this.ball, o = b.owner; if (!o || o.team === p.team || p.tackCd > 0 || p.st !== 'run' || (o.gk && !o.footed) || this.phase !== 'play') return;
     const d = hyp(b.x - p.x, b.z - p.z); if (d > 1.15) return;
     const behind = Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), o.h)) < .8, pr = clamp((PHYS.tackleBase + (p.tac - o.dri) * .8 + clamp(hyp(b.x - o.x, b.z - o.z) - .6, 0, .8) * .35 - (behind ? .22 : 0) - this.closeEdge) * skill * (p.lean > .5 ? .8 : 1), .06, .85); p.tackCd = PHYS.tackleWait; if (o.close) this.closeEdge = .1; else this.closeEdge = 0;
-    if (this.rnd() < pr) { this.emit('tackle', {}); o.kick = null; this.setState(o, 'stumble', .4); o.noTouch = .6; if (this.rnd() < .62) this.gain(p, true); else { b.owner = null; b.last = p; b.tried = {}; this.pass = null; this.offs = []; const a = p.h + this.gauss() * .9; b.vx = Math.cos(a) * 5; b.vz = Math.sin(a) * 5; this.predict(); } }
-    else if (this.rnd() < (behind ? .06 : .015)) this.foul(p, o, false); else if (p.lean < .5) this.setState(p, 'stumble', .28);
+    const reach = Math.sin(angDiff(Math.atan2(b.z - p.z, b.x - p.x), p.h)); p.jabSide = Math.abs(reach) < .25 ? p.foot || 1 : Math.sign(reach); p.jabKind = behind ? 2 : d > .8 ? 1 : 0;   // poke, block with the inside of the foot, or hook round from behind
+    if (this.rnd() < pr) { p.jab = .34; this.emit('tackle', {}); o.kick = null; this.setState(o, 'stumble', .4); o.noTouch = .6; if (this.rnd() < .62) this.gain(p, true); else { b.owner = null; b.last = p; b.tried = {}; this.pass = null; this.offs = []; const a = p.h + this.gauss() * .9; b.vx = Math.cos(a) * 5; b.vz = Math.sin(a) * 5; this.predict(); } }
+    else if (this.rnd() < (behind ? .06 : .015)) this.foul(p, o, false); else if (p.lean < .5) this.setState(p, 'lunge', .28); else p.jab = .34;
   }
   slideHit(p) {
     const b = this.ball, o = b.owner; if (p.noTouch > 0 && !p.gotBall) return;
@@ -684,7 +685,9 @@ class Match {
     this.jostle();
   }
   jostle() {   // a defender running beside the man on the ball leans on him: both are dragged towards the same speed, the stronger one less, and pushed apart sideways
-    const o = this.ball.owner; if (!o || o.gk || this.phase !== 'play' || o.st !== 'run') return; const so = hyp(o.vx, o.vz); if (so < 3) return;
+    const o = this.ball.owner; if (!o || o.gk || this.phase !== 'play' || o.st !== 'run') return; const so = hyp(o.vx, o.vz);
+    if (so < 3.6) { for (const p of this.squad(1 - o.team)) if (!p.gk && hyp(o.x - p.x, o.z - p.z) < 1.7) { const a = angDiff(Math.atan2(p.z - o.z, p.x - o.x), o.h); o.shield = Math.min(1, (o.shield || 0) + .14); o.shieldSide = Math.sign(Math.sin(a)) || 1; } }   // on the ball and nearly still: get the body in between
+    if (so < 3) return;
     for (const p of this.squad(1 - o.team)) {
       if (p.gk || p.st !== 'run') continue; const dx = o.x - p.x, dz = o.z - p.z, d = hyp(dx, dz), sp = hyp(p.vx, p.vz); if (d > PHYS.jostleReach || d < .01 || sp < 2.5 || (o.vx * p.vx + o.vz * p.vz) / (so * sp) < .7) continue;
       const w = clamp(.5 + (o.str - p.str) * .9, .25, .75), k = PHYS.jostleDrag / 60, ux = o.vx / so, uz = o.vz / so, lat = -dx * uz + dz * ux, s = Math.sign(lat || 1);
