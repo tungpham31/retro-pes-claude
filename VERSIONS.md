@@ -307,3 +307,13 @@ Kits: made-up sponsor on every chest, badge on the sleeves, crest higher, chest 
 Colour: more saturated cloth and skin, and light from below is neutral, so white shirts no longer turn khaki in the shade.
 Checks: full match, team screen, replay, night, all eight kits front and back, online goal, half-time, substitution, rematch, scorer strip, no page errors. 62 draw calls.
 Next: v24 is the physics rewrite, made in its own thread. After that: hair strands and shapes, free-kick taker with hands on hips, wall.
+
+## v24 (28 Dec 2026), copy in golden-hour-football-v24/
+Physics rewrite asked for by the owner, using the public PES 6 decompilation as a study source (reference/pes6-physics.md). Own code. Changed: physics.js, sim.js, net.js (two new synced values: ball roll, player balance), main.js (version). Looks are the same as v23.
+Ball: real spin, curl along an arc, bounce that depends on angle and spin, slide then roll, rebounds off the body in the direction of contact.
+Players: speed and direction instead of free-floating velocity, turns cost speed by angle, stop and turn past 135 degrees, strength decides shoulder contact, balance runs out and he stumbles.
+Checks, v23 then v24: letting go of the keys at a sprint lost the ball, now it does not (runs on 2.4 m). 90 degree turn at a sprint .92 s, now .52 s, slowest 5.5 m/s. Top sprint with the ball 8.1, now 7.4 m/s. Median shot 32 then 27 m/s.
+22 m/s pass is 16.5 m/s after 16 m (footage 16 to 17); keeper's long ball peaks at 3.85 m (footage 3.5 to 4). Turning alone 0 of 60 lost on every line.
+Between computer sides, 24 matches: goals 1.5 then 1.4, shots 10.6 then 8.8, passes completed 73% both. Corners leading to a shot 135 then 87 of 240.
+Online: basic, goals, long, drop, strip, no page errors. Compared with the earlier footage measurements; the clips were not watched again for this version.
+Gaps for v25: sprint lead 1.25 m against about 1.5 in the clip; fewer shots from corners; no human has played it yet; animations do not yet show the planted foot on a stop and turn.

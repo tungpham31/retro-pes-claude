@@ -9,7 +9,7 @@ const NET = { step: 1 / 60, every: 3, ahead: 45, queue: 3, max: 3900 };
 // ---------- the state of play as a few numbers ----------
 // field, steps per unit. Stored in 16 bits each.
 const PF16 = [['x', 400], ['z', 400], ['sx', 400], ['sz', 400], ['offX', 400], ['offZ', 400], ['runZ', 400], ['vx', 1000], ['vz', 1000], ['wx', 1000], ['wz', 1000], ['dx', 1000], ['dz', 1000], ['y', 1000], ['jump', 1000], ['stT', 1000], ['stD', 1000],
-  ['stam', 30000], ['fit', 30000], ['noTouch', 1000], ['tackCd', 1000], ['thinkT', 1000], ['runT', 1000], ['hold', 1000], ['touch', 1000], ['reactT', 1000], ['trap', 1000], ['jab', 1000], ['shield', 1000], ['lean', 1000], ['cut', 1000], ['kpow', 1000]];
+  ['stam', 30000], ['fit', 30000], ['noTouch', 1000], ['tackCd', 1000], ['thinkT', 1000], ['runT', 1000], ['hold', 1000], ['touch', 1000], ['reactT', 1000], ['trap', 1000], ['jab', 1000], ['shield', 1000], ['lean', 1000], ['cut', 1000], ['kpow', 1000], ['bal', 1000]];
 const PFB = ['off', 'quick', 'gotBall', 'hitMan', 'setThrow', 'footed', 'wall', 'close', 'press', 'watch', 'ready', 'spr'], STS = ['run', 'kick', 'throw', 'slide', 'dive', 'smother', 'head', 'fall', 'getup', 'stumble', 'lunge', 'hold', 'cheer'], KKS = ['', 'pass', 'through', 'loft', 'shoot'];
 const PSIZE = (PF16.length + 3) * 2 + 5, TAU2 = Math.PI * 200, mod = (v, m) => ((v % m) + m) % m;
 function packPlayers(M) {
@@ -32,7 +32,7 @@ function unpackPlayers(M, str) {
 // plain values, with every player replaced by a number
 const refs = (M, v) => { if (v === undefined || v === null) return null; if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : 0; if (typeof v !== 'object') return v; if (v.id !== undefined && M.players[v.id] === v) return { $: v.id }; if (Array.isArray(v)) return v.map(e => refs(M, e)); const r = {}; for (const k in v) if (v[k] !== undefined && typeof v[k] !== 'function') r[k] = refs(M, v[k]); return r; };
 const deref = (M, v) => { if (v === null || typeof v !== 'object') return v; if (v.$ !== undefined) return M.players[v.$] || null; if (Array.isArray(v)) return v.map(e => deref(M, e)); const r = {}; for (const k in v) if (k !== '__proto__') r[k] = deref(M, v[k]); return r; };
-const BALL = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'curl', 'bounced', 'owner', 'last', 'shot', 'tried'], MISC = ['t', 'tick', 'clock', 'half', 'added', 'seed', 'score', 'phase', 'wait', 'goalX', 'scorer', 'loser', 'pass', 'offs', 'possTeam', 'closeEdge', 'noOff', 'dir', 'sp'];
+const BALL = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'curl', 'roll', 'bounced', 'owner', 'last', 'shot', 'tried'], MISC = ['t', 'tick', 'clock', 'half', 'added', 'seed', 'score', 'phase', 'wait', 'goalX', 'scorer', 'loser', 'pass', 'offs', 'possTeam', 'closeEdge', 'noOff', 'dir', 'sp'];
 function packState(M) {
   const b = {}, m = {}; for (const k of BALL) b[k] = refs(M, M.ball[k]); for (const k of MISC) m[k] = refs(M, M[k]); m.t = M.t; m.seed = M.seed;
   return { p: packPlayers(M), b, m, u: M.me.map(e => refs(M, e)), k: M.players.filter(p => p.kick).map(p => [p.id, refs(M, p.kick)]) };
