@@ -380,3 +380,14 @@ First touch: sits back on one leg, the other foot out to cushion the ball. No cl
 Crowd: shoulders, forearms, folded arms, clapping, scarves, caps; closer packed. Boards no longer repeat their lettering along the top edge. The gap at the waist when a player twists is closed.
 Checks: full match, team screen, replay, set pieces, turning (0 of 60 lost), online basic, goals and strip: no page errors. 63 draw calls.
 Next: v24 movement waits for the owner's verdict; keeper dives against the clip; a tunnel and openings in the stands.
+
+## v32 (28 Dec 2026), copy in golden-hour-football-v32/
+the owner on the movement: "very stiff, kind of lego like". Changed: render.js, body.js, main.js (version). sim.js, physics.js and net.js are the same as v31, so play is unchanged.
+Measured first (motion.js: every drawn joint through a minute of a match): joints jerked over 600 rad/s2 50 to 90 times per man-minute in trunk and arms, and the chest was one rigid block with the shoulders fixed to it. slip.js: the standing foot slid at .62 to .77 of the running speed at every pace.
+Skeleton: chest, shoulder blades and hands added (21 bones). The back bends in two places, shoulders tilt against the hips, the hip drops on the free leg's side, elbows fold in across the body, wrists trail.
+flow(): every joint is pulled towards its pose with limited strength (legs quick, trunk slower, arms loosest), so moves run into each other instead of snapping. Trunk and arms now 0 to 2 such jerks per man-minute (forearms about 28, on real throws of the arm).
+leg(): on the ground the leg is solved so the toes stay put, then the heel peels off; in the air it follows the clip. Slide now .03 to .12 of running speed. Short quick steps when slow.
+Turns: head and chest go first, he leans into a sprint. Sliding tackles no longer hover, getting up no longer sinks into the grass, celebrations have bent, pumping arms.
+film.js films the same scripted run in two versions; acts.js draws header, dive, slide, getting up, cheering and walking.
+Checks: full match, team screen, replay, night, set pieces, turning (0 of 60 lost), online basic, goals and strip: no page errors. 63 draw calls, .37 ms script per frame (was .26).
+Next: the owner's verdict on the movement; keeper dives against the clip.
