@@ -245,3 +245,15 @@ Gaps for v19 (v18 is online matches):
 1. Shirts still look plain and stiff next to PES 6 in close-ups: collars, sleeve stripes, sharper folds.
 2. Pick the free-kick taker, wall jump and the taker with hands on hips.
 3. Never tried on a real Mac graphics card.
+
+## v18 (27 Dec 2026), copy in golden-hour-football-v18/
+Online matches, usernames and a leaderboard. No visual or physics changes: 30 seeded one-player matches replay bit for bit as in v17.
+Online: "Play a friend online" makes a link (#m-code). js/net.js: the page that starts the match runs it and sends the state about 24 times a second;
+the friend's page runs the same match ahead with its own buttons and is corrected. js/online.js: finding the friend, through the page's `room`
+(presence only, 4 KB limit, at most 3.8 KB used). sim.js now has controls for both sides (`me[0]`, `me[1]`; `view` = the side on this screen).
+Leaderboard: js/scores.js, `scores` in the page's `db`. Only the owner and editors can write, so the owner's page saves friends' goals.
+Adding a field to a player that changes during play? Add it to PF16 or PFB in net.js too, or the friend's page will not get it.
+Checks: two browser pages with 60 to 250 ms added delay: play, pause, replay skip, half time, change of player, rematch, reload, leaving.
+Gaps:
+1. Never tried between two real devices over the real connection.
+2. Near-miss replays are off online. Touch controls do not exist, so a friend needs a keyboard or gamepad.
