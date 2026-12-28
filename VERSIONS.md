@@ -317,3 +317,12 @@ Checks, v23 then v24: letting go of the keys at a sprint lost the ball, now it d
 Between computer sides, 24 matches: goals 1.5 then 1.4, shots 10.6 then 8.8, passes completed 73% both. Corners leading to a shot 135 then 87 of 240.
 Online: basic, goals, long, drop, strip, no page errors. Compared with the earlier footage measurements; the clips were not watched again for this version.
 Gaps for v25: sprint lead 1.25 m against about 1.5 in the clip; fewer shots from corners; no human has played it yet; animations do not yet show the planted foot on a stop and turn.
+
+## v25 (28 Dec 2026), copy in golden-hour-football-v25/
+Hair, planted turns, free kicks. Changed: body.js, render.js, main.js (version, passes the free-kick taker to the drawing). Drawing only: physics.js, sim.js and net.js are the same as v24.
+Hair: light and dark strands from the crown, and locks standing off the scalp in two shapes (short and textured forward; fuller with a side sweep). Cropped hair is a fine grain.
+Stop and turn past 135 degrees: he sits down over a foot planted in front, arms out, then pushes off the other way.
+Free kicks: taker waits with hands on hips, wall holds hands in front and jumps as the ball is struck. The jump is only drawn: it does not block higher balls.
+Compared with the clip (12:53 free kick, 3:38 to 3:46 open play): wall, taker, grass and player size are close by eye. No new measurements.
+Checks: full match, team screen, replay, night, keys, set pieces, online basic, goals and strip: no page errors. Turning alone 0 of 60 lost on every line shown. 62 draw calls, 141,000 triangles (v23 about 131,000).
+Next: running stride and arm swing against the clip, corner shots (physics gap from v24), sprint lead.

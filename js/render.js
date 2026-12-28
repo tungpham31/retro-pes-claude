@@ -170,7 +170,7 @@ class Renderer {
     kL = lerp(kL, .3, sd * .6); kR = lerp(kR, .3, sd * .6); const open = sd * amp * (.1 + .32 * (.5 + .5 * Math.sin(p.phase * 2)));   // side-steps: feet apart, feet together
     const idle = ease('idle', a < .1 && p.st === 'run' ? 1 : 0), ready = ease('ready', p.ready ? 1 : 0, 5); let bend = 0;
     if (idle > .01) { // standing: breathing, the weight moving from one leg to the other, hands on hips for some
-      const b = Math.sin(t * 2 + m.root.id), sw = Math.sin(t * .45 + m.root.id * 1.7), e = idle * (1 - ready), hip = m.root.id % 3 === 0 && !holding ? clamp(sw * 3 + 1, 0, 1) : 0, g = (v, w) => lerp(v, w, e);
+      const b = Math.sin(t * 2 + m.root.id), sw = Math.sin(t * .45 + m.root.id * 1.7), e = idle * (1 - ready), hip = m.taker ? 1 : m.root.id % 3 === 0 && !holding && !m.guard ? clamp(sw * 3 + 1, 0, 1) : 0, g = (v, w) => lerp(v, w, e);
       sp = g(sp, .06 + b * .02); hy = g(hy, .91); kL = g(kL, .12 + Math.max(0, sw) * .24); kR = g(kR, .12 + Math.max(0, -sw) * .24); lL = g(lL, -.06 - Math.max(0, sw) * .12); lR = g(lR, -.06 - Math.max(0, -sw) * .12); tw = g(tw, sw * .07); rz = g(rz, sw * .03);
       aL = g(aL, lerp(-.08, .32, hip)); aR = g(aR, lerp(.02, .32, hip)); zL = g(zL, lerp(.17, .8, hip)); zR = -zL; fL = fR = g(fL, lerp(-.28, -.75, hip)); bend = hip * e * 1.75;
     }
@@ -198,6 +198,13 @@ class Renderer {
       const w = hyp(p.wx, p.wz), c = (p.vx * p.wz - p.vz * p.wx) / s, back = w < .5 ? 1 : clamp((.35 - (p.vx * p.wx + p.vz * p.wz) / (s * w)) * 1.4, 0, 1); rz = clamp(c * .055, -.36, .36); const t = Math.min(1, Math.abs(rz) / .3); hy -= t * .07 + back * .09; wide = t * .22 * Math.sign(rz || 1); zL += .5 * t + .4 * back; zR -= .5 * t + .4 * back;
       if (back > .05) { sp = lerp(sp, -.12, back); lL = lerp(lL, -.75, back); lR = lerp(lR, -.25, back); kL = lerp(kL, .45, back); kR = lerp(kR, .8, back); }
     }
+    { // stop and turn: he sits down over a foot planted out in front, arms wide, and springs off it the other way
+      const w = p.wx === undefined ? 0 : hyp(p.wx, p.wz), against = w > .5 && s > .5 ? (p.vx * p.wx + p.vz * p.wz) / (s * w) : 1; if (st === 'run' && against < -.7 && s > 2.6 && !(m.plantT > t - .3 && m.plantT <= t)) { m.plantT = t; m.plantA = Math.atan2(p.vz, p.vx); m.plantK = clamp(s / 7, .4, 1); }
+      const u = t - (m.plantT ?? -9); if (st === 'run' && u >= 0 && u < .34) {
+        const e = m.plantK * Math.sin(Math.min(1, u / .1) * Math.PI / 2) * clamp((.34 - u) / .14, 0, 1), rel = m.plantA - p.h, F = Math.cos(rel), S = Math.sin(rel), R = p.id % 2 === 0, reach = -.72 * F, trail = .12 * F;   // F: the old way is in front of him; S: it is off to one side
+        lL = lerp(lL, R ? trail : reach, e); lR = lerp(lR, R ? reach : trail, e); kL = lerp(kL, R ? 1.05 : .22, e); kR = lerp(kR, R ? .22 : 1.05, e); hy -= .12 * e; sp = lerp(sp, .3 - .28 * F, e); rx = -.2 * F * e; rz = lerp(rz, .26 * S, e); wide = lerp(wide, .3 * Math.sign(S || 1), e * Math.abs(S)); aL = lerp(aL, .35, e); aR = lerp(aR, -.35, e); zL = lerp(zL, 1, e); zR = lerp(zR, -1, e); fL = fR = lerp(fL, -.8, e); }
+    }
+    if (m.guard > 0 && st === 'run' && s < 2) { const e = Math.min(1, m.guard); aL = lerp(aL, -.42, e); aR = lerp(aR, -.42, e); zL = lerp(zL, -.2, e); zR = lerp(zR, .2, e); fL = fR = lerp(fL, -.5, e); bend = lerp(bend, .55, e); hd = lerp(hd, .1, e); const h = m.hop || 0; if (h) { kL = kR = .25 + h * .9; lL = lR = -.15 - h * .35; } }   // in the wall: hands together in front
     if (p.shield > 0 && st === 'run') { // back into the man, low, elbows out
       const e = Math.min(1, p.shield) * (1 - a * .4), o = p.shieldSide; kL = lerp(kL, kL + .45, e); kR = lerp(kR, kR + .45, e); lL -= .32 * e; lR -= .32 * e; hy -= .06 * e; sp = lerp(sp, .3, e); rz = lerp(rz, o * -.13, e); aL = lerp(aL, .1, e); aR = lerp(aR, .1, e); zL = lerp(zL, o < 0 ? 1.15 : .7, e); zR = lerp(zR, o > 0 ? -1.15 : -.7, e); fL = lerp(fL, -.7, e); fR = lerp(fR, -.7, e); }
     if (st === 'lunge' || (p.jab > 0 && st === 'run')) { // going for the ball: 0 block, 1 long poke, 2 hook round from behind
@@ -225,7 +232,9 @@ class Renderer {
   // f = { players, ball, ctrl, set, k (blend between the last two sim steps), view }
   draw(f, dt) {
     this.t += dt; const k = f.k ?? 1, b = f.ball, bx = lerp(b.ox, b.x, k), by = lerp(b.oy, b.y, k), bz = lerp(b.oz, b.z, k);
-    f.players.forEach((p, i) => { const m = this.men[i]; m.root.visible = !p.off; if (p.off) return; m.root.position.set(lerp(p.ox, p.x, k), lerp(p.oy, p.y, k), lerp(p.oz, p.z, k)); p.eye = f.holder === i ? p.h : Math.hypot(b.x - p.x, b.z - p.z) > .8 ? Math.atan2(b.z - p.z, b.x - p.x) : undefined; this.pose(m, f.sad === p ? { ...p, vx: 0, vz: 0, st: 'sad' } : p, f.holder === i, this.t); const sh = this.night ? 1 : p.z > 24 || p.x > 37 ? .66 : 1; m.sh = lerp(m.sh ?? sh, sh, .15); m.mesh.material.color.setScalar(m.sh); });
+    f.players.forEach((p, i) => { const m = this.men[i]; m.root.visible = !p.off; if (p.off) return; m.root.position.set(lerp(p.ox, p.x, k), lerp(p.oy, p.y, k), lerp(p.oz, p.z, k)); m.taker = f.taker === p; m.guard = p.wall ? 1 : Math.max(0, (m.guard || 0) - dt * 1.6);
+      if (m.guard && !p.wall && m.wasWall) m.hopT = b.shot || b.vy > 1.5 ? this.t : -9; m.wasWall = p.wall; const hu = this.t - (m.hopT ?? -9) - (i % 3) * .035; m.hop = hu > 0 && hu < .5 ? Math.sin(hu / .5 * Math.PI) : 0; m.root.position.y += m.hop * .42;   // the wall jumps as the ball is struck
+      p.eye = f.holder === i ? p.h : Math.hypot(b.x - p.x, b.z - p.z) > .8 ? Math.atan2(b.z - p.z, b.x - p.x) : undefined; this.pose(m, f.sad === p ? { ...p, vx: 0, vz: 0, st: 'sad' } : p, f.holder === i, this.t); const sh = this.night ? 1 : p.z > 24 || p.x > 37 ? .66 : 1; m.sh = lerp(m.sh ?? sh, sh, .15); m.mesh.material.color.setScalar(m.sh); });
     this.referee(b, dt, f.view); this.ball.position.set(bx, Math.max(by, .11) + .035, bz); const v = hyp(b.vx, b.vz); if (v > .2) this.ball.rotateOnWorldAxis(new THREE.Vector3(b.vz / v, 0, -b.vx / v), v * dt / .145); this.blob.position.set(bx + (this.night ? 0 : .07 + by * .1), .025, bz + (this.night ? 0 : .03)); this.blob.scale.setScalar(1 + by * .12); this.blob.material.opacity = .62 / (1 + Math.max(0, by - .11) * .25);
     const c = f.ctrl; const markOn = !!c && (!f.view || f.view === 'low'); this.mark.visible = markOn && f.view !== 'low'; if (markOn) { this.mark.position.set(lerp(c.ox, c.x, k), 0, lerp(c.oz, c.z, k)); this.arrow.position.y = 2.65 + c.y + Math.sin(this.t * 6) * .07; this.arrow.rotation.y = this.t * 2; }
     const s = f.set; this.aim.visible = !!s; if (s) { this.aim.position.set(s.x + Math.cos(s.a) * 2.2, .08, s.z + Math.sin(s.a) * 2.2); this.aim.rotation.y = Math.PI / 2 - s.a; }
