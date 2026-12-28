@@ -216,3 +216,18 @@ Fixed: dark specks of shorts showing through the back of the shirt at a sprint.
 Gaps for v16:
 1. Put v9 to v15 beside the clips. This now matters more than any other item: the remaining gaps are guesses without it.
 2. Never tried on a real Mac graphics card. Difficulty needs a person's opinion.
+
+## v16 (27 Dec 2026), copy in golden-hour-football-v16/
+Not put beside the clips: the owner's Mac was offline. Built from the reference notes (sections 1, 5, 10) instead.
+New: team screen (pause or half time, all by keyboard) with four formations, five substitutes and three changes; form arrows from poor to
+excellent; clubs with their own strengths and a five-sided chart; "Watch the goals" after the match; computer clubs use their own formation
+and make changes after the hour.
+Fixed: stamina hardly dropped at all before (players ended at 0.95 to 1.0), so tiring had no effect. Now sprinting costs breath that comes
+back, and the match wears players down to about 0.6 to 0.8, which slows them and spoils their kicks.
+Formations against 4-4-2 between equal clubs (32 matches each): 4-3-3 13/14/5, 4-5-1 7/16/9, 4-1-3-2 12/10/10. Small samples.
+Checks: goals 2.1 and shots 12.8 a match (48), scripted player 7/2/1 Friendly, 5/3/2 League, 2/3/5 Cup final, crosses 125 and corners 135 of
+240 led to a shot, turning alone 0 of 60 lost, no page errors. With one defender chasing a ten-second zigzag, the ball is kept 4.9 s (5.9 before).
+Gaps for v17:
+1. Put v9 to v16 beside the clips (needs the owner's Mac online).
+2. Corners lead to a shot a little too often again (135 of 240). Choosing the free-kick taker is not possible yet.
+3. Never tried on a real Mac graphics card.

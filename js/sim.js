@@ -12,6 +12,14 @@ const FORMATION = [
   ['GK', 0.03, 0], ['RB', 0.24, 0.74], ['CB', 0.19, 0.25], ['CB', 0.19, -0.25], ['LB', 0.24, -0.74],
   ['RM', 0.50, 0.78], ['CM', 0.42, 0.22], ['CM', 0.47, -0.24], ['LM', 0.50, -0.78], ['CF', 0.72, 0.18], ['CF', 0.76, -0.2]
 ];
+// other shapes move the same eleven places: 1-4 stay the back line, 5 and 8 the flanks, 9 and 10 the front
+const FORMS = [
+  { name: '4-4-2', set: {} },
+  { name: '4-3-3', set: { 5: ['RW', .68, .68], 6: ['DM', .38, .02], 7: ['CM', .47, .34], 8: ['CM', .46, -.36], 9: ['CF', .77, .02], 10: ['LW', .71, -.62] } },
+  { name: '4-5-1', set: { 5: ['RM', .5, .72], 6: ['CM', .38, .3], 7: ['CM', .38, -.3], 8: ['LM', .5, -.72], 9: ['CF', .76, 0], 10: ['AM', .57, 0] } },
+  { name: '4-1-3-2', set: { 5: ['RM', .54, .7], 6: ['DM', .34, .02], 7: ['AM', .56, -.02], 8: ['LM', .54, -.7], 9: ['CF', .74, .22], 10: ['CF', .76, -.22] } }
+];
+const BENCH = ['GK', 'CB', 'CM', 'WM', 'CF'], MAX_SUBS = 3, WHO = ['name', 'num', 'spd', 'pas', 'sho', 'dri', 'tac', 'air', 'str', 'foot', 'cond', 'yellow'];
 const NUMS = [1, 2, 5, 6, 3, 7, 4, 8, 11, 9, 10];
 const LEVELS = [
   { name: 'Friendly', think: 0.76, err: 2.5, tackle: 0.42, speed: 0.92, press: 0.48, gk: 0.86 },
@@ -28,7 +36,10 @@ class Match {
     this.score = [0, 0]; this.goals = []; this.events = []; this.t = 0;
     this.stats = [0, 1].map(() => ({ shots: 0, onTarget: 0, poss: 0, corners: 0, fouls: 0, passes: 0, passOk: 0, offside: 0 }));
     this.ball = { x: 0, y: BR, z: 0, vx: 0, vy: 0, vz: 0, curl: 0, owner: null, last: null, spin: 0, ox: 0, oy: BR, oz: 0, bounced: 0, shot: null, tried: {} };
-    this.players = [];
+    this.players = []; this.form = [0, 0]; this.subs = [0, 0]; this.queue = [[], []];
+    // form on the day, from -2 (poor) to 2 (excellent), and how a club's own strengths and that form shift a player's ratings
+    const fit = (m, T) => { const [at, df, sp, ps, st] = T.axes || [0, 0, 0, 0, 0], d = this.rnd(), k = (m.cond = d < .08 ? -2 : d < .28 ? -1 : d < .72 ? 0 : d < .92 ? 1 : 2) * .025, add = (f, v) => { m[f] = clamp(m[f] + v + k, .25, 1); }; add('sho', at); add('dri', at); add('tac', df); add('spd', sp); add('pas', ps); add('str', st); add('air', st); return m; };
+    this.bench = [0, 1].map(tm => (this.teams[tm].bench || []).map((name, i) => { const T = this.teams[tm], q = T.rating - .02, r = (up = 0) => clamp(q + (this.rnd() - .5) * .16 + up, .25, 1); return fit({ name, num: 12 + i, role: BENCH[i], gk: !i, spd: r(i > 2 ? .06 : 0), pas: r(i === 2 ? .06 : 0), sho: r(i > 2 ? .06 : 0), dri: r(i > 2 ? .07 : 0), tac: r(i === 1 ? .08 : 0), air: r(i === 1 || i === 4 ? .08 : 0), str: r(i === 1 ? .08 : 0), foot: this.rnd() < .22 ? -1 : 1, yellow: 0, used: false }, T); }));
     for (let tm = 0; tm < 2; tm++) FORMATION.forEach(([role, u, w], i) => {
       const T = this.teams[tm], q = T.rating, r = () => (this.rnd() - 0.5) * 0.16, att = i >= 8 ? .07 : 0, def = i > 0 && i < 5 ? .08 : 0;
       this.players.push({
@@ -36,10 +47,12 @@ class Match {
         x: 0, z: 0, y: 0, ox: 0, oz: 0, oy: 0, vx: 0, vz: 0, h: 0, phase: this.rnd() * 6, st: 'run', stT: 0, stD: 0, side: 1,
         spd: clamp(q + r() + (role[1] === 'M' || role === 'CF' ? .05 : 0), .3, 1), pas: clamp(q + r() + (i > 4 && i < 9 ? .06 : 0), .3, 1), sho: clamp(q + r() + att, .25, 1),
         dri: clamp(q + r() + att, .25, 1), tac: clamp(q + r() + def, .25, 1), air: clamp(q + r() + (role === 'CB' || role === 'CF' ? .1 : 0), .25, 1),
-        foot: this.rnd() < .22 ? -1 : 1, str: clamp(q + r() + def, .25, 1), stam: 1, noTouch: 0, tackCd: 0, thinkT: 0, runT: 0, yellow: 0, off: false, kick: null, dx: 0, dz: 0, reactT: 0,
+        foot: this.rnd() < .22 ? -1 : 1, str: clamp(q + r() + def, .25, 1), stam: 1, fit: 1, noTouch: 0, tackCd: 0, thinkT: 0, runT: 0, yellow: 0, off: false, kick: null, dx: 0, dz: 0, reactT: 0,
         sx: 0, sz: 0, jump: 0, hold: 0, touch: 0, quick: false, cut: 0, lean: 0, side: 1, press: false, trap: 0, kk: '', wx: 0, wz: 0, runZ: 0, offT: 0, offX: 0, offZ: 0, kpow: 0, gotBall: false, hitMan: false, setThrow: false, footed: false, wall: false, close: false   // all fields up front keeps the engine fast
       });
+      fit(this.players[this.players.length - 1], T);
     });
+    for (const tm of [0, 1]) this.setForm(tm, (o.forms || [0, 0])[tm]);
     this.ctrl = this.human ? this.players[9] : null;
     this.charge = null; this.buffer = null; this.prevIn = {}; this.pass = null; this.offs = []; this.traj = []; this.chase = [null, null];
     this.possTeam = 0; this.tick = 0; this.firstKick = 0;
@@ -84,7 +97,7 @@ class Match {
   }
   secondHalf() {
     this.half = 2; this.clock = 2700; this.added = 2 + Math.floor(this.rnd() * 3); this.dir = [-1, 1];
-    for (const p of this.players) p.stam = Math.min(1, p.stam + .35);
+    for (const p of this.players) p.fit = p.stam = Math.min(1, p.fit + .07);
     this.setPiece('kickoff', 1, 0, 0);
   }
 
@@ -239,7 +252,9 @@ class Match {
       if (want !== null && p.st === 'run') { const w = p.watch ? 8 : 11; p.h += clamp(angDiff(want, p.h), -w * dt, w * dt); }
     }
     p.phase += s * dt * lerp(2.5, 1.6, clamp((s - 2) / 5.5, 0, 1)) * (.93 + (p.id * 7 % 11) * .014);   // short steps at a jog, long ones at a sprint
-    if (p.spr && s > 6) p.stam = Math.max(.25, p.stam - dt * .010 * (240 / this.halfSec)); else p.stam = Math.min(1, p.stam + dt * .004 * (240 / this.halfSec));
+    // two kinds of tired: legs that recover after a sprint, and a match that wears everyone down and only half-time or a change can mend
+    if (this.phase === 'play') p.fit = Math.max(.35, p.fit - s * s * dt * .0115 / this.halfSec);
+    p.stam = p.spr && s > 6 ? Math.max(.2, p.stam - .032 * dt) : Math.min(p.fit, p.stam + .024 * dt);
   }
   humanMove(p, dt, inp) {
     const b = this.ball, mx = inp.mx || 0, mz = inp.mz || 0, m = Math.min(1, hyp(mx, mz)), mine = b.owner === p;
@@ -627,17 +642,34 @@ class Match {
     else this.steer(p, 0, 0, dt, 8);
   }
 
+  // ---------- the manager ----------
+  setForm(tm, k) { this.form[tm] = k; for (const p of this.players) if (p.team === tm) [p.role, p.u, p.w] = FORMS[k].set[p.i] || FORMATION[p.i]; }
+  // asking for a change: it happens at the next stoppage. Asking again takes it back.
+  askSub(tm, i, b) {
+    const Q = this.queue[tm], at = Q.findIndex(e => e.i === i || e.b === b), p = this.players[tm * 11 + i], m = this.bench[tm][b]; if (at >= 0) Q.splice(at, 1); if (b === undefined) return '';
+    if (!m || m.used) return 'Already used'; if (p.off) return 'Sent off'; if (m.gk !== p.gk) return 'Only a keeper can replace a keeper'; if (this.subs[tm] + Q.length >= MAX_SUBS) return 'No changes left'; Q.push({ i, b }); return '';
+  }
+  makeSubs() {
+    for (const tm of [0, 1]) {
+      if (!(this.human && tm === 0) && this.half === 2 && this.clock > 3600 && this.subs[tm] < MAX_SUBS && !this.queue[tm].length) {   // the computer rests its most tired outfield player for the nearest like for like
+        const tired = this.squad(tm).filter(p => !p.gk && !p.fresh).sort((a, c) => a.fit - c.fit)[0], want = tired && (tired.i < 5 ? [1, 2] : tired.i === 5 || tired.i === 8 ? [3, 2] : tired.i >= 9 ? [4, 3] : [2, 3]), b = tired && tired.fit < .74 ? want.find(k => this.bench[tm][k] && !this.bench[tm][k].used) : undefined; if (b !== undefined) this.askSub(tm, tired.i, b);
+      }
+      for (const { i, b } of this.queue[tm].splice(0)) { const p = this.players[tm * 11 + i], m = this.bench[tm][b]; if (p.off) continue; const was = p.name, num = p.num, old = {}; for (const f of WHO) { old[f] = p[f]; p[f] = m[f]; } Object.assign(m, old, { used: true }); p.stam = p.fit = 1; p.fresh = true; this.subs[tm]++; this.emit('sub', { team: tm, p, off: was, offNum: num }); }
+    }
+  }
+
   // ---------- restarts ----------
   setPiece(type, tm, x, z) {
+    if (type !== 'penalty') this.makeSubs();
     const b = this.ball; this.phase = 'set'; Object.assign(b, { x, y: BR, z, ox: x, oy: BR, oz: z, vx: 0, vy: 0, vz: 0, curl: 0, owner: null, shot: null, last: null, tried: {} }); this.pass = null; this.offs = []; this.possTeam = tm; this.predict(); this.charge = this.buffer = null;
     const d = this.dir[tm], gx = d * HL, sq = this.squad(tm).filter(p => !p.gk); this.analyse();
     for (const p of this.players) { p.kick = null; p.runT = 0; if (p.off) continue; const s = type === 'kickoff' ? { x: this.dir[p.team] * (p.u * 52 - HL + (p.u > .6 ? 9 : 0)), z: p.w * HW * .85 } : this.spot(p); p.sx = s.x; p.sz = s.z; if (p.gk) { p.sx = -this.dir[p.team] * (HL - (p.team === tm ? 8 : 1.2)); p.sz = 0; } }
     let tk;
     const nearest = () => sq.slice().sort((a, c) => hyp(a.sx - x, a.sz - z) - hyp(c.sx - x, c.sz - z))[0], by = r => sq.find(p => p.role === r) || sq[0];
-    if (type === 'kickoff') { tk = by('CF'); const m = sq.filter(p => p.role === 'CF' && p !== tk)[0] || sq[4]; m.sx = -d * 1.2; m.sz = -3.5; tk.sx = -d * .55; tk.sz = 0; for (const p of this.players) if (p.team !== tm && !p.off && hyp(p.sx, p.sz) < 10) { p.sx = -this.dir[p.team] * 10; } }
+    if (type === 'kickoff') { tk = by('CF'); const m = sq.filter(p => p.role === 'CF' && p !== tk)[0] || sq.find(p => p.i === 10 && p !== tk) || sq.find(p => p !== tk); m.sx = -d * 1.2; m.sz = -3.5; tk.sx = -d * .55; tk.sz = 0; for (const p of this.players) if (p.team !== tm && !p.off && hyp(p.sx, p.sz) < 10) { p.sx = -this.dir[p.team] * 10; } }
     else if (type === 'throwin') { tk = nearest(); const o = sq.filter(p => p !== tk).sort((a, c) => hyp(a.sx - x, a.sz - z) - hyp(c.sx - x, c.sz - z)), s = Math.sign(z); [[5, 9], [-7, 8], [13, 5]].forEach(([a, w], i) => { if (o[i]) { o[i].sx = clamp(x + d * a, -HL + 3, HL - 3); o[i].sz = s * (HW - w); } }); }
     else if (type === 'corner') {
-      const s = Math.sign(z); tk = s > 0 ? by('RM') : by('LM'); const pts = [[7, 1.5], [9, -3], [11, 4], [6, -5], [15, 0], [12, -9]]; const at = [9, 10, 2, 3, 7, z > 0 ? 8 : 5].map(i => this.players[tm * 11 + i]).filter(p => !p.off && p !== tk); at.forEach((p, i) => { p.sx = gx - d * pts[i][0]; p.sz = pts[i][1] * s; });
+      const s = Math.sign(z); tk = sq.find(p => p.i === (s > 0 ? 5 : 8)) || sq[0]; const pts = [[7, 1.5], [9, -3], [11, 4], [6, -5], [15, 0], [12, -9]]; const at = [9, 10, 2, 3, 7, z > 0 ? 8 : 5].map(i => this.players[tm * 11 + i]).filter(p => !p.off && p !== tk); at.forEach((p, i) => { p.sx = gx - d * pts[i][0]; p.sz = pts[i][1] * s; });
       const de = this.squad(1 - tm).filter(p => !p.gk && p.role !== 'CF'); de.forEach((p, i) => { const q = pts[i % 6]; p.sx = gx - d * Math.max(1, q[0] - 1 - (i > 5 ? 2.5 : 0)); p.sz = (q[1] + .5) * s; });
     }
     else if (type === 'goalkick') { tk = this.gkOf(tm); for (const p of this.squad(1 - tm)) if (this.inBox(tm, p.sx, p.sz, 2)) p.sx = -d * (HL - 22); }
@@ -696,4 +728,4 @@ class Match {
     }
   }
 }
-if (typeof module !== 'undefined') module.exports = { Match, LEVELS, HL, HW, GW, GH };
+if (typeof module !== 'undefined') module.exports = { Match, LEVELS, FORMS, HL, HW, GW, GH };

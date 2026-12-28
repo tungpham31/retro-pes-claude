@@ -137,14 +137,19 @@ class Renderer {
     this.aim = this.mesh(new THREE.ConeGeometry(.35, 1.1, 4), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: .85 }), 0, .1, 0); this.aim.rotation.order = 'YXZ'; this.aim.rotation.x = Math.PI / 2; this.aim.scale.z = .15;
   }
   setTeams(teams) {
-    for (const m of this.men) { this.scene.remove(m.root); m.mesh.material.map.dispose(); m.mesh.material.dispose(); m.mesh.skeleton.dispose(); } this.men = []; const skins = [0xe8b890, 0xcf9670, 0x9c6443, 0x6a412b, 0xdba67e], hairs = [0x231712, 0x4a2c1c, 0xb0803a, 0x141012, 0x7a3a1e];
-    const gkc = [{ c1: '#d6e04a', c2: '#2b1238', shorts: '#2b1238', num: '#2b1238', style: 'sleeves' }, { c1: '#ff9ec4', c2: '#5a1430', shorts: '#5a1430', num: '#5a1430', style: 'sleeves' }, { c1: '#26232b', c2: '#3a3542', shorts: '#26232b', num: '#26232b', style: 'plain' }];
-    [...teams, { ...teams[0], code: 'REF' }].forEach((T0, tm) => { for (let i = 0; i < (tm === 2 ? 1 : 11); i++) {
-      const id = tm * 11 + i, R = n => { const x = Math.sin(id * 91.7 + n * 37.3 + T0.code.charCodeAt(0)) * 9999; return x - Math.floor(x); }, hs = R(3);
-      const m = Body.build(this, { T: i ? T0 : gkc[tm], num: NUMS[i], name: T0.players[i], skin: skins[R(1) * 5 | 0], hair: hairs[(R(1) * 5 | 0) === 2 || (R(1) * 5 | 0) === 3 ? (R(2) < .6 ? 3 : 0) : [0, 1, 3, 1, 0, 2, 4, 3][R(2) * 8 | 0]], bald: hs < .1, long: hs >= .87, band: hs > .94 || (hs > .74 && hs < .78), R, gk: !i && tm < 2, ref: tm === 2, boot: ['#1a1418', '#e9e4da', '#b8372a'][R(4) * 3 | 0] }, hs < .1 ? 0 : hs < .38 ? 1 : hs < .72 ? 2 : hs < .87 ? 3 : 4);
-      const k = 1.05 + R(6) * .06, w = k * (.98 + R(5) * .11); m.root.scale.set(w, k, w); m.gait = [.9 + R(31) * .2, .75 + R(32) * .5, (R(33) - .5) * .7, R(34) ** 2 * .3, (R(35) - .5) * .2, .85 + R(36) * .3, R(37) * .025, .7 + R(38) * .9, (R(39) - .5) * .08]; this.scene.add(m.root); m.card = tm === 2 ? this.mesh(new THREE.BoxGeometry(.09, .13, .01), new THREE.MeshBasicMaterial({ color: 0xffd93b }), 0, -.4, 0, m.fR) : null; if (m.card) m.card.visible = false; this.men.push(m);
-    } });
+    for (const m of this.men) this.drop(m); this.men = [];
+    this.sides = [...teams, { ...teams[0], code: 'REF' }]; this.sides.forEach((T, tm) => { for (let i = 0; i < (tm === 2 ? 1 : 11); i++) this.men.push(this.man(tm, i, NUMS[i], T.players[i])); });
   }
+  man(tm, i, num, name) {
+    const gkc = [{ c1: '#d6e04a', c2: '#2b1238', shorts: '#2b1238', num: '#2b1238', style: 'sleeves' }, { c1: '#ff9ec4', c2: '#5a1430', shorts: '#5a1430', num: '#5a1430', style: 'sleeves' }, { c1: '#26232b', c2: '#3a3542', shorts: '#26232b', num: '#26232b', style: 'plain' }];
+    const T0 = this.sides[tm], skins = [0xe8b890, 0xcf9670, 0x9c6443, 0x6a412b, 0xdba67e], hairs = [0x231712, 0x4a2c1c, 0xb0803a, 0x141012, 0x7a3a1e];
+      const id = tm * 11 + i, dice = num === NUMS[i] ? id : id + num * 29, R = n => { const x = Math.sin(dice * 91.7 + n * 37.3 + T0.code.charCodeAt(0)) * 9999; return x - Math.floor(x); }, hs = R(3);
+      const m = Body.build(this, { T: i ? T0 : gkc[tm], num, name, skin: skins[R(1) * 5 | 0], hair: hairs[(R(1) * 5 | 0) === 2 || (R(1) * 5 | 0) === 3 ? (R(2) < .6 ? 3 : 0) : [0, 1, 3, 1, 0, 2, 4, 3][R(2) * 8 | 0]], bald: hs < .1, long: hs >= .87, band: hs > .94 || (hs > .74 && hs < .78), R, gk: !i && tm < 2, ref: tm === 2, boot: ['#1a1418', '#e9e4da', '#b8372a'][R(4) * 3 | 0] }, hs < .1 ? 0 : hs < .38 ? 1 : hs < .72 ? 2 : hs < .87 ? 3 : 4);
+      const k = 1.05 + R(6) * .06, w = k * (.98 + R(5) * .11); m.root.scale.set(w, k, w); m.gait = [.9 + R(31) * .2, .75 + R(32) * .5, (R(33) - .5) * .7, R(34) ** 2 * .3, (R(35) - .5) * .2, .85 + R(36) * .3, R(37) * .025, .7 + R(38) * .9, (R(39) - .5) * .08]; this.scene.add(m.root); m.card = tm === 2 ? this.mesh(new THREE.BoxGeometry(.09, .13, .01), new THREE.MeshBasicMaterial({ color: 0xffd93b }), 0, -.4, 0, m.fR) : null; if (m.card) m.card.visible = false;
+    return m;
+  }
+  drop(m) { this.scene.remove(m.root); m.mesh.material.map.dispose(); m.mesh.material.dispose(); m.mesh.skeleton.dispose(); }
+  swap(p) { this.drop(this.men[p.id]); this.men[p.id] = this.man(p.team, p.i, p.num, p.name); }   // a substitute has his own face, name and number
   pose(m, p, holding, t) {
     const s = hyp(p.vx, p.vz), a = clamp(s / 7.5, 0, 1), sn = Math.sin(p.phase), cs = Math.cos(p.phase), R = m.root.rotation, q = p.stD ? clamp(p.stT / p.stD, 0, 1) : 0;
     const run = clamp((s - 4.6) / 2.6, 0, 1), amp = clamp(s / 4.5, 0, 1) * lerp(.5, .84, run) * m.gait[0];   // run: 0 = jog, 1 = sprint
