@@ -391,3 +391,13 @@ Turns: head and chest go first, he leans into a sprint. Sliding tackles no longe
 film.js films the same scripted run in two versions; acts.js draws header, dive, slide, getting up, cheering and walking.
 Checks: full match, team screen, replay, night, set pieces, turning (0 of 60 lost), online basic, goals and strip: no page errors. 63 draw calls, .37 ms script per frame (was .26).
 Next: the owner's verdict on the movement; keeper dives against the clip.
+
+## v33 (30 Dec 2026), copy in golden-hour-football-v33/
+the owner asked to play on their phone. New: js/touch.js. Changed: main.js, render.js (resize, lens on wide phones), index.html (styles, buttons). sim.js, physics.js and net.js are the same as v32, so play and online matches are unchanged.
+Controls on a touch screen: a stick appears under the left thumb wherever it lands (three paces; pushed far out = sprint). Right thumb: Through top, Shoot left, Long right, Pass bottom, as on the PES pad, plus Sprint and Close. When defending the same buttons read Change, Help, Slide, Press and Keeper. A thumb may roll from Sprint onto a kick. A tap skips a replay.
+Held upright, the match is drawn sideways, so it fills the screen even if the phone or the app does not turn. Menus stay upright. If the phone turns, the page follows.
+Phones are wider than 16:9: the lens keeps the same width of pitch, so players are up to a fifth larger. The soft picture uses up to 720 lines. If frames take over 21 ms the picture shrinks in steps; if that does not help it goes back.
+Keyboard and gamepad are as before; pressing a game key hides the touch buttons. Leaving the page on a phone pauses.
+Checks: phone.js (four screen sizes, several fingers at once, every button, all menus), phoneloop.js (slow phone, turning the phone mid-match), desk.js (computer screens against v32: menus identical, play within .2%), keys, new keys, full match, team screen, online basic, goals, drop and strip: no page errors.
+Not checked: a real phone.
+Next: the owner's verdict on the phone (button size, sprint by pushing the stick far, speed); keeper dives against the clip.

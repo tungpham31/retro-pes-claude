@@ -1,5 +1,5 @@
 {
-  const VERSION = 'v32';
+  const VERSION = 'v33';
   const $ = i => document.getElementById(i), snd = new Sound(), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let R, M, mode = 'title', paused = false, acc = 0, last = 0, teams, rec = [], rep = null, bannerT = 0, repAt = 0, cheerAt = 0, refT = 0, lowT = 0, low = null, lastOpp = null, hintT = 0;
   let opt = { a: 0, b: 1, len: 1, lev: 0, speed: 0, close: 0, night: 0, form: 0, retro: true }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('ghf') || '{}') }; } catch { }
@@ -10,9 +10,10 @@
   // ---------- input ----------
   const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyS: 'pass', KeyA: 'loft', KeyD: 'shoot', KeyW: 'through', Space: 'sprint', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyQ: 'q', KeyE: 'close' };
   const held = {}, tap = {}, pad = {}; let padPrev = {};
+  const touch = new TouchPad({ change: () => { helpText(); if (R) R.resize(...touch.size(), touch.on); hudKey = ''; }, skip: () => rep ? (endReplay(), true) : false, pause: () => togglePause(), attack: () => !M || M.attackMode() });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT') return; const k = KEYS[e.code];
-    if (mode === 'match' && k) { e.preventDefault(); if (!e.repeat) { held[e.code] = performance.now(); tap[k] = true; if (rep && !['u', 'd', 'l', 'r', 'sprint'].includes(k)) endReplay(); } }
+    if (mode === 'match' && k) { e.preventDefault(); touch.use(false); if (!e.repeat) { held[e.code] = performance.now(); tap[k] = true; if (rep && !['u', 'd', 'l', 'r', 'sprint'].includes(k)) endReplay(); } }
     if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); if (e.code === 'KeyM') sound(); if (e.code === 'KeyV') picture();
     if (mode !== 'match' || paused) menuKey(e);
   });
@@ -36,8 +37,8 @@
   }
   function input() {
     const at = k => { let t = tap[k] ? 1 : 0; for (const c in KEYS) if (KEYS[c] === k && held[c]) t = Math.max(t, held[c]); return t; }, on = k => at(k) > 0, axis = (a, b) => Math.sign(at(a) - at(b)); let mx = axis('r', 'l'), mz = axis('d', 'u');   // both arrows of a pair down: the newer one counts const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-    const o = { mx: mx || clamp(pad.mx || 0, -1, 1), mz: mz || clamp(pad.mz || 0, -1, 1) }; if (low) { const c = Math.cos(low.a), s = Math.sin(low.a), X = o.mx, Y = o.mz; o.mx = -s * X - c * Y; o.mz = c * X - s * Y; } // behind the taker, up means forwards
-    for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint', 'close']) o[k] = !!(on(k) || pad[k]); const q = keyQ(on('q')); if (q) o[q] = true; for (const k in tap) delete tap[k];
+    const o = { mx: mx || touch.mx || clamp(pad.mx || 0, -1, 1), mz: mz || touch.mz || clamp(pad.mz || 0, -1, 1) }; if (low) { const c = Math.cos(low.a), s = Math.sin(low.a), X = o.mx, Y = o.mz; o.mx = -s * X - c * Y; o.mz = c * X - s * Y; } // behind the taker, up means forwards
+    for (const k of ['pass', 'through', 'loft', 'shoot', 'switch', 'sprint', 'close']) o[k] = !!(on(k) || pad[k] || touch.get(k)); const q = keyQ(on('q') || touch.get('q')); touch.read(); if (q) o[q] = true; for (const k in tap) delete tap[k];
     // fingers never leave two arrows at the same instant: a kick still goes the way they pointed a moment ago
     const now = performance.now(), n = (o.mx ? 1 : 0) + (o.mz ? 1 : 0); if (n && (!aim || n >= aim.n || now - aim.t > 110 || o.mx * aim.mx + o.mz * aim.mz < .5)) aim = { mx: o.mx, mz: o.mz, n, t: now }; if (aim && now - aim.t < 160 && !low) { o.ax = aim.mx; o.az = aim.mz; } return o;
   }
@@ -45,7 +46,9 @@
   // ---------- screens ----------
   const show = id => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('ui').hidden = mode !== 'match'; if (id) (id === 'pick' ? $('kick') : $(id).querySelector('button'))?.focus({ preventScroll: true }); };
   const KEYHELP = [['Arrows', 'Move and aim', 'Move'], ['S', 'Short pass', 'Close down the ball'], ['A', 'Long pass or cross', 'Slide tackle'], ['Q', 'Through ball', 'Change player'], ['D', 'Shoot (hold for power)', 'Team-mate presses'], ['Space', 'Sprint', 'Sprint'], ['E', 'Close control', ''], ['W', '', 'Goalkeeper comes out'], ['Esc', 'Pause', 'Pause']];
-  for (const k of document.querySelectorAll('.keys')) k.innerHTML = KEYHELP.map(([a, b, c]) => { const low = c.charAt(0).toLowerCase() + c.slice(1); return `<div><kbd>${a}</kbd><span>${b === c ? b : b && c ? b + '. Defending: ' + low : b || 'Defending: ' + low}</span></div>`; }).join('');
+  const TOUCHHELP = [['Stick', 'Left thumb, anywhere on the left', 'x'], ['Stick, far out', 'Sprint', 'Sprint'], ['Pass', 'Short pass', ''], ['Long', 'Long pass or cross', ''], ['Through', 'Through ball', ''], ['Shoot', 'Shoot (hold for power)', ''], ['Close', 'Close control', ''], ['Press', '', 'Close down the ball'], ['Slide', '', 'Slide tackle'], ['Change', '', 'Change player'], ['Help', '', 'Team-mate presses'], ['Keeper', '', 'Goalkeeper comes out']]; TOUCHHELP[0][2] = TOUCHHELP[0][1];
+  function helpText() { for (const k of document.querySelectorAll('.keys')) k.innerHTML = (touch.on ? TOUCHHELP : KEYHELP).map(([a, b, c]) => { const low = c.charAt(0).toLowerCase() + c.slice(1); return `<div><kbd>${a}</kbd><span>${b === c ? b : b && c ? b + '. Defending: ' + low : b || 'Defending: ' + low}</span></div>`; }).join(''); }
+  helpText();
   function shirt(cv, T, num = 10) {
     const g = cv.getContext('2d'), w = cv.width = 300, h = cv.height = 260, t = document.createElement('canvas'); t.width = 512; t.height = 230; Kits.paint(t.getContext('2d'), 512, 230, T, num); g.clearRect(0, 0, w, h);
     const sl = ['sleeves', 'halves'].includes(T.style) ? T.c2 : T.c1; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#1b0a24'; for (const s of [-1, 1]) { g.fillStyle = sl; g.beginPath(); g.moveTo(150 + s * 62, 22); g.lineTo(150 + s * 132, 76); g.lineTo(150 + s * 102, 112); g.lineTo(150 + s * 66, 86); g.closePath(); g.fill(); g.stroke(); }
@@ -63,7 +66,7 @@
     const c = $('vs').querySelectorAll('canvas:not(.five)'); $('vs').querySelectorAll('.five').forEach((v, i) => five(v, TEAMS[clubs[i]])); $('oForm').innerHTML = `Your formation<b>${FORMS[opt.form].name}</b>`; if (lob && side) { shirt(c[0], TEAMS[clubs[1]] ? Kits.away(TEAMS[clubs[1]], TEAMS[clubs[0]]) : TEAMS[clubs[0]]); if (c[1]) shirt(c[1], TEAMS[clubs[1]]); } else { shirt(c[0], TEAMS[clubs[0]]); if (c[1]) shirt(c[1], Kits.away(TEAMS[clubs[0]], TEAMS[clubs[1]])); } const S = lob ? on.set : opt; $('oLev').hidden = lob; for (const i of ['oLen', 'oTime', 'oPace']) $(i).disabled = lob && side === 1; $('oLen').innerHTML = `Match length<b>${LEN[S.len]} minute halves</b>`; $('oLev').innerHTML = `Difficulty<b>${LEVELS[opt.lev].name}</b>`; $('oCam').innerHTML = `Camera<b>${opt.close ? 'Close' : 'Wide'}</b>`; $('oTime').innerHTML = `Kick-off<b>${S.night ? 'Night, floodlit' : 'Evening sun'}</b>`; $('oPace').innerHTML = `Game speed<b>${PACE[S.speed][0]}</b>`; picLabel();
   }
   const picLabel = () => { $('oPic').innerHTML = `Picture<b>${opt.retro ? 'Soft, like an old TV' : 'Sharp'}</b>`; $('pPic').textContent = opt.retro ? 'Picture: soft' : 'Picture: sharp'; };
-  function picture() { opt.retro = !opt.retro; R.retro = opt.retro; R.resize(); save(); picLabel(); }
+  function picture() { opt.retro = !opt.retro; R.retro = opt.retro; R.resize(...touch.size(), touch.on); save(); picLabel(); }
   function sound() { const on = snd.toggle(); document.querySelectorAll('[data-act=sound]').forEach(b => b.textContent = 'Sound: ' + (on ? 'on' : 'off')); }
   function togglePause() { if (mode !== 'match' || !$('stats').hidden || rep?.reel) return; if (!$('squad').hidden) return show(squadFrom); paused = !paused; show(paused ? 'pause' : ''); if (on) { on.net.set({ hold: paused ? 'pause' : '' }, true); } snd.setCrowd(paused ? 0 : .25); }
 
@@ -116,8 +119,8 @@
   const PF = ['jab', 'jabSide', 'jabKind', 'shield', 'shieldSide', 'watch', 'ready', 'ox', 'oy', 'oz', 'x', 'y', 'z', 'h', 'phase', 'st', 'stT', 'stD', 'side', 'jump', 'vx', 'vz', 'wx', 'wz', 'off', 'id', 'lean', 'side', 'press', 'trap', 'kk', 'kpow'], BF = ['ox', 'oy', 'oz', 'x', 'y', 'z', 'vx', 'vz'];
   const grab = (o, f) => { const r = {}; for (const k of f) r[k] = o[k]; return r; }, holder = () => { const o = M.ball.owner; if (o && o.gk && !o.footed) return M.players.indexOf(o); return -1; };
   const record = () => { rec.push({ players: M.players.map(p => grab(p, PF)), ball: grab(M.ball, BF), holder: holder(), goal: M.phase === 'goal' }); if (rec.length > 620) rec.shift(); };
-  const chrome = on => { for (const i of ['tag', 'hint', 'radar', 'me', 'op']) $(i).hidden = !on; };
-  function beginReplay() { repAt = 0; const g = rec.findIndex(f => f.goal); if (g < 60) return; $('goal').hidden = true; const f = rec.slice(Math.max(0, g - 200), g + 60), n = f.length; rep = { f, i: 0, gx: M.goalX, cut: 0, cuts: [[0, n - 1, .8, 'side'], [Math.max(0, n - 170), n - 1, .6, 'net'], [Math.max(0, n - 115), n - 1, .45, 'low']] }; const goal = M.goals[M.goals.length - 1]; if (goal && reel.length < 9) reel.push({ f, cuts: rep.cuts, gx: rep.gx, text: `${goal.min}'  ${goal.og ? 'Own goal, ' : ''}${goal.name}, ${teams[goal.team].name}` }); banner('Replay. S to skip', 99); chrome(false); if (on && !side) on.net.set({ hold: 'replay' }, true); R.snapCam(rep.f[0].ball.x, 0); }
+  const chrome = on => { for (const i of ['tag', 'hint', 'radar', 'me', 'op']) $(i).hidden = !on; $('pad').classList.toggle('idle', !on); };
+  function beginReplay() { repAt = 0; const g = rec.findIndex(f => f.goal); if (g < 60) return; $('goal').hidden = true; const f = rec.slice(Math.max(0, g - 200), g + 60), n = f.length; rep = { f, i: 0, gx: M.goalX, cut: 0, cuts: [[0, n - 1, .8, 'side'], [Math.max(0, n - 170), n - 1, .6, 'net'], [Math.max(0, n - 115), n - 1, .45, 'low']] }; const goal = M.goals[M.goals.length - 1]; if (goal && reel.length < 9) reel.push({ f, cuts: rep.cuts, gx: rep.gx, text: `${goal.min}'  ${goal.og ? 'Own goal, ' : ''}${goal.name}, ${teams[goal.team].name}` }); banner(touch.on ? 'Replay. Tap to skip' : 'Replay. S to skip', 99); chrome(false); if (on && !side) on.net.set({ hold: 'replay' }, true); R.snapCam(rep.f[0].ball.x, 0); }
   let miss = null;
   function nearMiss() { const g = rec.length - Math.round((M.t - miss.t) * 60); if (g < 120) return; const f = rec.slice(g - 110, g + 45), b = f[f.length - 1].ball; rep = { f, i: 0, gx: Math.sign(b.x) || 1, near: true }; banner(`Replay. ${miss.p.num}  ${miss.p.name}, ${miss.p.role}`, 99); chrome(false); }
   function playReel(k) { const e = reel[k]; if (!e) { rep = null; chrome(true); $('banner').hidden = true; show('stats'); return; } show(''); $('goal').hidden = true; rep = { ...e, i: 0, cut: 0, reel: k + 1 }; chrome(false); banner(e.text, 99); R.snapCam(e.f[0].ball.x, 0); }
@@ -133,12 +136,12 @@
   }
   const plate = (id, p) => { const e = $(id); if (e.dataset.p === p.id + p.name) return; e.dataset.p = p.id + p.name; e.querySelector('.cond').outerHTML = cond(p); e.querySelector('b').textContent = p.num; e.querySelector('span').textContent = p.name; e.querySelector('small').textContent = p.role; e.dataset.r = p.role === 'GK' ? 'g' : p.role[1] === 'B' ? 'd' : p.role[1] === 'M' ? 'm' : 'f'; };
   const HELP = [['S', 'pass'], ['A', 'long pass, cross'], ['Q', 'through ball'], ['D', 'shoot (hold)'], ['Space', 'sprint'], ['E', 'close control']], HELPD = [['S', 'close down'], ['A', 'slide tackle'], ['W', 'keeper out'], ['D', 'team-mate press'], ['Q', 'change player'], ['Space', 'sprint']], HELPS = { freekick: [['Left / Right', 'pick a corner'], ['D', 'shoot (hold)'], ['Back + D', 'curl it'], ['S', 'short pass'], ['A', 'cross']], throwin: [['Arrows', 'aim'], ['S', 'short throw'], ['A', 'long throw']], penalty: [['Left / Right', 'pick a corner'], ['D', 'hold, then let go']] };
-  let hudKey = '';
+  const ONPAD = { S: 'Pass', A: 'Long', Q: 'Through', D: 'Shoot', Arrows: 'Stick', 'Left / Right': 'Stick', 'Back + D': 'Back + Shoot' }; let hudKey = '';
   function hud(dt) {
     $('sc').textContent = `${M.score[0]} : ${M.score[1]}`; const lim = M.half * 2700, c = Math.min(M.clock, lim), ex = M.clock > lim ? `+${Math.floor((M.clock - lim) / 60) + 1}` : ''; $('clock').textContent = `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(Math.floor(c % 60)).padStart(2, '0')}`; $('half').textContent = (M.half === 1 ? '1st' : '2nd') + (ex ? ' ' + ex : '');
     plate('me', M.ctrl); $('me').querySelector('.st i').style.width = M.ctrl.stam * 100 + '%'; const ch = M.charge; $('pw').style.visibility = ch ? 'visible' : 'hidden'; const tg = $('tag'), ax = R.tagX, off = ax < .02 || ax > .98; tg.textContent = off ? (ax < .5 ? '◀ ' + M.ctrl.name : M.ctrl.name + ' ▶') : M.ctrl.name; tg.style.left = clamp(ax, .07, .93) * 100 + '%'; tg.style.top = clamp(R.tagY, .12, .7) * 100 + '%'; if (ch) $('pw').firstChild.style.width = clamp(ch.t / (ch.k === 'shoot' ? PHYS.chargeShot : PHYS.chargePass), 0, 1) * 100 + '%';
     const o = M.ball.owner && M.ball.owner.team !== side ? M.ball.owner : lastOpp || M.players[side ? 9 : 20]; lastOpp = o; plate('op', o); $('radar').style.opacity = M.ball.z > 22 ? .55 : 1; radar(); if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
-    const s = M.phase === 'set' && M.sp.team === side ? (M.sp.type === 'freekick' && !low ? HELP : HELPS[M.sp.type] || HELP) : M.attackMode() ? HELP : HELPD, key = s[0][1] + s.length; $('hint').style.opacity = M.half === 1 && M.t < 40 || M.phase === 'set' && low ? 1 : 0; if (key !== hudKey) { hudKey = key; $('hint').innerHTML = s.map(([a, b]) => `<div><kbd>${a}</kbd> ${b}</div>`).join(''); }
+    touch.names(); const s = M.phase === 'set' && M.sp.team === side ? (M.sp.type === 'freekick' && !low ? HELP : HELPS[M.sp.type] || HELP) : M.attackMode() ? HELP : HELPD, key = s[0][1] + s.length; $('hint').style.opacity = M.half === 1 && M.t < 40 && !touch.on || M.phase === 'set' && low ? 1 : 0; if (key !== hudKey) { hudKey = key; $('hint').innerHTML = s.map(([a, b]) => `<div><kbd>${touch.on ? ONPAD[a] || a : a}</kbd> ${b}</div>`).join(''); }
   }
 
   // a low camera behind the taker for our own free kicks near goal, corners and penalties
@@ -151,21 +154,29 @@
   // ---------- loop ----------
   const DT = 1 / 60;
   function tick(dt) { // advance and draw by dt seconds; also used by the automated tests
-    if (on && mode === 'match') stayInTouch(dt); gamepad(); const menu = mode !== 'match', stop = paused || !$('stats').hidden || !$('squad').hidden;
+    if (touch.wasMatch !== (mode === 'match')) fit(); if (on && mode === 'match') stayInTouch(dt); gamepad(); const menu = mode !== 'match', stop = paused || !$('stats').hidden || !$('squad').hidden;
     if (rep) { const cut = rep.cuts ? rep.cuts[rep.cut] : [0, rep.f.length - 1, .62, 'side']; if (!paused) rep.i += dt * 60 * cut[2]; if (rep.i >= cut[1] && rep.cuts && rep.cut < rep.cuts.length - 1) { rep.cut++; rep.i = rep.cuts[rep.cut][0]; rep.hit = false; } if (rep.i >= rep.f.length - 1) endReplay(); else { const f = rep.f[rep.i | 0]; if (f.goal && !rep.hit) { rep.hit = true; R.hitNet(f.ball.x, f.ball.z); } R.draw({ ...f, view: 'replay', angle: cut[3], gx: rep.gx, k: rep.i % 1 }, paused ? 0 : dt * cut[2]); return; } }
     if (!menu && on) { if (!onlineTick(dt)) { if (!rep) drawAll(dt, true); return; } } else if (!stop) { acc += Math.min(dt, .1) * (menu ? 1 : pace()); while (acc >= DT) { acc -= DT; M.step(DT, menu ? {} : input()); if (!menu) record(); events(); if (M.phase === 'half' || M.phase === 'full') { if (menu) demo(); acc = 0; break; } } }
     if (rep) return; drawAll(dt, stop);
   }
   function drawAll(dt, stop) {
     const menu = mode !== 'match';
-    if (!menu && !stop && repAt && M.t > repAt && M.phase === 'goal') { beginReplay(); if (rep) return; } if (!menu && M.phase !== 'goal') $('goal').hidden = true; const star = !menu && M.phase === 'goal' && M.t > cheerAt && M.scorer, sad = star && M.t > cheerAt + 3.5 ? M.loser : null; if (star && !$('goal').hidden) { $('goal').hidden = true; const n = M.goals.filter(g => g.p === star && g.name === star.name && !g.og).length; banner('', 2.8); $('banner').className = 'hud strip'; $('banner').innerHTML = `<div><canvas></canvas><i>${esc(star.role)}</i>${star.num}&ensp;${esc(star.name)}<small>${esc(teams[star.team].name)}</small></div><p>Goals today&emsp;${n}</p>`; shirt($('banner').querySelector('canvas'), teams[star.team], star.num); } if (!stop) setCam(dt); const carded = !menu && M.phase === 'dead' && M.t < refT; if (!menu) { chrome(!star && !carded); $('banner').style.top = star || carded ? '80vh' : ''; $('tag').hidden = !!star || !!low || carded; }
+    if (!menu && !stop && repAt && M.t > repAt && M.phase === 'goal') { beginReplay(); if (rep) return; } if (!menu && M.phase !== 'goal') $('goal').hidden = true; const star = !menu && M.phase === 'goal' && M.t > cheerAt && M.scorer, sad = star && M.t > cheerAt + 3.5 ? M.loser : null; if (star && !$('goal').hidden) { $('goal').hidden = true; const n = M.goals.filter(g => g.p === star && g.name === star.name && !g.og).length; banner('', 2.8); $('banner').className = 'hud strip'; $('banner').innerHTML = `<div><canvas></canvas><i>${esc(star.role)}</i>${star.num}&ensp;${esc(star.name)}<small>${esc(teams[star.team].name)}</small></div><p>Goals today&emsp;${n}</p>`; shirt($('banner').querySelector('canvas'), teams[star.team], star.num); } if (!stop) setCam(dt); const carded = !menu && M.phase === 'dead' && M.t < refT; if (!menu) { chrome(!star && !carded); $('banner').style.top = star || carded ? 'calc(80*var(--vh))' : ''; $('tag').hidden = !!star || !!low || carded; }
     const danger = clamp((Math.abs(M.ball.x) - 22) / 30, 0, 1); R.excite = lerp(R.excite, M.phase === 'goal' ? 1 : danger * .45, 1 - Math.exp(-3 * dt)); if (!menu && !stop && (hintT += dt) > .3) { hintT = 0; snd.setCrowd(.22 + danger * .5 + (M.phase === 'goal' ? .6 : 0)); }
     const stand = !menu && M.phase === 'goal' && !star && !$('goal').hidden; $('arms').style.display = stand ? '' : 'none'; if (stand) { chrome(false); }
     const set = !menu && M.phase === 'set' && M.sp.team === side && !M.sp.taken ? M.sp : null, V = on?.guest && !menu ? on.guest.shown() : M, as = p => p && V !== M ? V.players[p.id] : p; R.draw({ taker: !menu && M.phase === 'set' && (M.sp.type === 'freekick' || M.sp.type === 'penalty') && !M.sp.taken ? as(M.sp.taker) : null, players: V.players, ball: V.ball, ctrl: menu ? null : as(M.ctrl), holder: holder(), set, wide: M.phase === 'set' && M.sp.type === 'corner', k: acc / DT, sad: as(sad), view: menu ? 'menu' : sad ? 'sad' : star ? 'cheer' : carded ? 'ref' : stand ? 'stand' : low ? 'low' : null, low, star: as(star) }, stop ? 0 : dt); if (!menu) hud(stop ? 0 : dt);
   }
-  function loop(t) { const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (!window.GHF_MANUAL) tick(dt); requestAnimationFrame(loop); }
+  function fit() { touch.layout(mode === 'match'); R.resize(...touch.size(), touch.on); }
+  // a phone that cannot keep up gets a smaller picture; if that does not help, the picture goes back as it was
+  const pf = { n: 0, t: 0, before: 0, done: false };
+  function pacePicture(dt) {
+    if (!touch.on || pf.done || mode !== 'match' || paused || document.hidden || !$('stats').hidden) return; pf.t += dt; if (++pf.n < 120 && pf.t < 3) return; const ms = pf.t / pf.n * 1000; pf.n = pf.t = 0;
+    if (pf.before) { if (ms > pf.before * .92) { R.scale = pf.was; pf.done = true; R.resize(...touch.size(), true); return; } pf.before = 0; }
+    if (ms > 21 && R.scale > .5) { pf.before = ms; pf.was = R.scale; R.scale = Math.max(.5, R.scale - .2); R.resize(...touch.size(), true); }
+  }
+  function loop(t) { const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; pacePicture(dt); if (!window.GHF_MANUAL) tick(dt); requestAnimationFrame(loop); }
 
-  $('go').onclick = () => { snd.start(); toMenu('pick'); }; $('back').onclick = () => { if (on) quitOnline(); else toMenu('title'); }; $('kick').onclick = () => { snd.start(); if (on) return pressReady(); start(); }; $('resume').onclick = togglePause; $('quit').onclick = () => { if (on) quitOnline(); else toMenu('pick'); }; $('sMenu').onclick = () => { if (on) { on.net.tell({ k: 'lobby' }); toLobby(); } else toMenu('pick'); }; $('pPic').onclick = $('oPic').onclick = picture;
+  $('go').onclick = () => { snd.start(); toMenu('pick'); }; $('back').onclick = () => { if (on) quitOnline(); else toMenu('title'); }; $('kick').onclick = () => { snd.start(); if (on) return pressReady(); start(); }; $('resume').onclick = () => { snd.start(); togglePause(); }; $('pad').addEventListener('touchend', () => { if (snd.c && snd.c.state !== 'running') snd.c.resume(); }); $('quit').onclick = () => { if (on) quitOnline(); else toMenu('pick'); }; $('sMenu').onclick = () => { if (on) { on.net.tell({ k: 'lobby' }); toLobby(); } else toMenu('pick'); }; $('pPic').onclick = $('oPic').onclick = picture;
   $('sNext').onclick = () => { if (on) return pressAgain(); if (M.phase === 'half') { M.secondHalf(); rec = []; show(''); snd.whistle(1); } else start(); };
   $('oLen').onclick = () => { opt.len = (opt.len + 1) % LEN.length; save(); mine(); drawPick(); }; $('oForm').onclick = () => { opt.form = (opt.form + 1) % FORMS.length; save(); mine(); drawPick(); }; $('oLev').onclick = () => { opt.lev = (opt.lev + 1) % 3; save(); drawPick(); };
   $('oCam').onclick = () => { opt.close = 1 - opt.close; R.close = !!opt.close; save(); drawPick(); };
@@ -211,7 +222,7 @@
     const same = here && F.club === opt.a; $('kick').textContent = on.ready ? 'Not ready' : 'Ready'; $('kick').disabled = !here || same;
     freeze(on.wait || (here && F.v !== PROTO ? 'You two have different versions of the game open. Both reload the page.' : !here ? (side ? 'Looking for your friend’s match…' : 'Waiting for your friend to join…') : same ? 'You both picked the same club. One of you has to change.' : on.ready ? `Waiting for ${F.name} to press Ready…` : F.ready ? `${F.name} is ready.` : 'Pick your club, then press Ready.'));
   }
-  $('iCopy').onclick = async () => { const b = $('iCopy'); try { await navigator.clipboard.writeText(on.net.link()); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('iLink')); b.textContent = 'Press Cmd+C'; } setTimeout(() => b.textContent = 'Copy link', 2000); };
+  $('iCopy').onclick = async () => { const b = $('iCopy'); try { await navigator.clipboard.writeText(on.net.link()); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('iLink')); b.textContent = touch.on ? 'Hold the link to copy' : 'Press Cmd+C'; } setTimeout(() => b.textContent = 'Copy link', 2000); };
   function pressReady() { on.ready = !on.ready; on.net.set({ ready: on.ready }); drawPick(); tryStart(); }
   function tryStart() { const F = on?.net.friend; if (side || mode === 'match' || !on.ready || !F || F.away || !F.ready || F.v !== PROTO || F.club === opt.a) return; kickoff(); }
   function kickoff() { const F = on.net.friend; const go = { id: Math.random().toString(36).slice(2, 8), seed: (Math.random() * 1e6 | 0) + 1, clubs: [opt.a, F.club], forms: [opt.form, F.form], set: on.set, ops: [] }; on.net.set({ go, s: null, hold: '', ready: false }); startOnline(go); }
@@ -272,8 +283,9 @@
     return !still;
   }
   function relay(e) { if (QUIET.includes(e.type)) return; const r = refs(M, e); if (e.type === 'sub') noteOp(['sub', e.team, e.i, e.b]); if (e.type === 'half' || e.type === 'full') { r.stats = refs(M, M.stats); r.score = M.score; } on.net.tell({ k: 'ev', e: r }); }
-  document.addEventListener('visibilitychange', () => { if (on && mode === 'match') { on.net.set({ hidden: document.hidden }, true); } });
+  document.addEventListener('visibilitychange', () => { touch.clear(); if (document.hidden && touch.on && !on && mode === 'match' && !paused) togglePause(); if (on && mode === 'match') { on.net.set({ hidden: document.hidden }, true); } });
 
-  const boot = () => { try { R = new Renderer($('c')); R.retro = opt.retro; R.close = !!opt.close; R.setNight(!!opt.night); R.resize(); demo(); if (scores.name) show('title'); else askName(null); connect(); addEventListener('resize', () => R.resize()); window.GHF = { tick, get M() { return M; }, R, get rep() { return rep; }, get mode() { return mode; }, get on() { return on; }, scores }; requestAnimationFrame(loop); } catch (e) { $('err').textContent = 'The 3D view could not start. This game needs WebGL turned on in the browser. (' + e.message + ')'; } };
+  touch.start();
+  const boot = () => { try { R = new Renderer($('c')); R.retro = opt.retro; R.close = !!opt.close; R.setNight(!!opt.night); fit(); demo(); if (scores.name) show('title'); else askName(null); connect(); addEventListener('resize', fit); window.GHF = { tick, get M() { return M; }, R, touch, get rep() { return rep; }, get mode() { return mode; }, get on() { return on; }, scores }; requestAnimationFrame(loop); } catch (e) { $('err').textContent = 'The 3D view could not start. This game needs WebGL turned on in the browser. (' + e.message + ')'; } };
   Promise.race([document.fonts?.load('40px "Changa One"').catch(() => { }), new Promise(r => setTimeout(r, 1500))]).then(boot);
 }
