@@ -20,6 +20,8 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | Space | sprint | sprint |
 | Esc | pause | pause |
 
+On a phone or tablet, on-screen controls appear: a stick under the left thumb (push it far out to sprint) and buttons on the right.
+
 ## Versions
 
 Each version is one commit, titled `v1`, `v2` and so on. [VERSIONS.md](VERSIONS.md) records what changed in each one and what is still missing. It mentions some notes and test scripts that are not in this repository.
@@ -30,5 +32,6 @@ Each version is one commit, titled `v1`, `v2` and so on. [VERSIONS.md](VERSIONS.
 - `js/sim.js`: the match itself, with no drawing code
 - `js/body.js`, `js/render.js`: players, stadium and camera
 - `js/main.js`: screens, keyboard and game loop
+- `js/touch.js`: on-screen controls for phones
 - `js/net.js`, `js/online.js`, `js/scores.js`: online matches and leaderboard
 - `js/three.min.js`: [three.js](https://threejs.org) r128, MIT licence
