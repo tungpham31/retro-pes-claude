@@ -410,3 +410,10 @@ Goalkeepers now carry their club's badge and sponsor. The match behind the title
 Checks: own.js (computer, phone upright and sideways: picking, bad file, reload over http 9 of 9), full match, team screen, set pieces, turning (0 of 60 lost), phone.js up and side, online basic, goals and strip: no page errors. 20 computer matches between the two: 4 Madrid wins, 14 draws, 2 Barcelona wins.
 Not checked: a real phone; picking a file inside the claude.ai app.
 Next: the owner's verdict on v32 movement; keeper dives against the clip.
+
+## v35 (31 Dec 2026), copy in golden-hour-football-v35/
+the owner asked for a recording switch: turn it on, play, turn it off, and videos for X are made by themselves. New: js/film.js, js/lib/ (mediabunny 1.66.7 and its AAC encoder, MPL 2.0, loaded only when recording). Changed: main.js, index.html. sim.js, physics.js, net.js and render.js are the same as v34, so play and online matches are unchanged.
+Switch: "Record video" on the club screen and in the pause menu, or R during play. Menus, pauses and "Watch the goals" are left out of the recording.
+Videos: all the goals together (two or more), one per goal with its build-up and replay, and the whole recording in equal parts under 2:20, X's limit without Premium. H.264 and AAC .mp4, at most 1280x720; 60 pictures a second on a computer, 30 on a phone. The score, radar, names and captions are drawn on; key hints and touch buttons are not.
+Limits: 25 minutes on a computer, 12 on a phone, then it stops by itself. Videos live in the page until it is closed or reloaded.
+Tests: rec.js <desk|phone> records two goals and saves the videos to out/; sync.js checks sound against picture (within .02 s); ui.js draws the screens. They need the game served on port 8123.
