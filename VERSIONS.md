@@ -401,3 +401,12 @@ Keyboard and gamepad are as before; pressing a game key hides the touch buttons.
 Checks: phone.js (four screen sizes, several fingers at once, every button, all menus), phoneloop.js (slow phone, turning the phone mid-match), desk.js (computer screens against v32: menus identical, play within .2%), keys, new keys, full match, team screen, online basic, goals, drop and strip: no page errors.
 Not checked: a real phone.
 Next: the owner's verdict on the phone (button size, sprint by pushing the stick far, speed); keeper dives against the clip.
+
+## v34 (30 Dec 2026), copy in golden-hour-football-v34/
+the owner asked for Real Madrid v Barcelona as the default match. New: js/own.js. Changed: teams.js, main.js, body.js, render.js, online.js, index.html. sim.js, physics.js and net.js are the same as v33, so play is unchanged.
+Both clubs come first in the list, by name and kit colours; players, sponsors and the drawn badge are invented. The eight other clubs stay. Everybody starts once from the default match, because old saved picks pointed at other places in the list.
+Crests and logos: no official artwork ships with the game. "Crests and logos" in the club menu puts a picture from the player's own device on the shirts and club card. It stays in that browser (localStorage), is not uploaded and is not sent to an online opponent.
+Goalkeepers now carry their club's badge and sponsor. The match behind the title screen shows the two picked clubs. Online: PROTO 2, because the club list moved.
+Checks: own.js (computer, phone upright and sideways: picking, bad file, reload over http 9 of 9), full match, team screen, set pieces, turning (0 of 60 lost), phone.js up and side, online basic, goals and strip: no page errors. 20 computer matches between the two: 4 Madrid wins, 14 draws, 2 Barcelona wins.
+Not checked: a real phone; picking a file inside the claude.ai app.
+Next: the owner's verdict on v32 movement; keeper dives against the clip.

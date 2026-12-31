@@ -19,7 +19,7 @@ const Kits = {
     }
   },
   rgb(c) { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; },
-  away(H, A) { const a = this.rgb(H.c1), b = this.rgb(A.c1), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d > 130 && H.code !== A.code) return A; const light = a[0] + a[1] + a[2] > 420; return { ...A, c1: light ? '#33203f' : '#fbf3e2', c2: light ? '#ff8f5a' : '#2b7c8c', shorts: light ? '#33203f' : '#fbf3e2', num: light ? '#fbf3e2' : '#33203f' }; }
+  away(H, A) { const a = this.rgb(H.c1), b = this.rgb(A.c1), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d > 130 && H.code !== A.code) return A; const light = a[0] + a[1] + a[2] > 420; return { ...A, socks: undefined, c1: light ? '#33203f' : '#fbf3e2', c2: light ? '#ff8f5a' : '#2b7c8c', shorts: light ? '#33203f' : '#fbf3e2', num: light ? '#fbf3e2' : '#33203f' }; }
 };
 class Renderer {
   constructor(canvas) {
@@ -163,9 +163,9 @@ class Renderer {
   }
   man(tm, i, num, name) {
     const gkc = [{ c1: '#2f7d4a', c2: '#16301f', shorts: '#16301f', num: '#f2efe0', style: 'sleeves' }, { c1: '#ff9ec4', c2: '#5a1430', shorts: '#5a1430', num: '#5a1430', style: 'sleeves' }, { c1: '#d8dc34', c2: '#1b1a22', shorts: '#1b1a22', num: '#1b1a22', style: 'plain' }];
-    const T0 = this.sides[tm], skins = [0xe8b890, 0xcf9670, 0x9c6443, 0x6a412b, 0xdba67e], hairs = [0x231712, 0x4a2c1c, 0xb0803a, 0x141012, 0x7a3a1e];
+    const T0 = this.sides[tm], K = i || tm === 2 ? T0 : { ...gkc[tm], code: T0.code, spon: T0.spon }, skins = [0xe8b890, 0xcf9670, 0x9c6443, 0x6a412b, 0xdba67e], hairs = [0x231712, 0x4a2c1c, 0xb0803a, 0x141012, 0x7a3a1e];
       const id = tm * 11 + i, dice = num === NUMS[i] ? id : id + num * 29, R = n => { const x = Math.sin(dice * 91.7 + n * 37.3 + T0.code.charCodeAt(0)) * 9999; return x - Math.floor(x); }, hs = R(3);
-      const m = Body.build(this, { T: i ? T0 : gkc[tm], num, name, skin: skins[R(1) * 5 | 0], hair: hairs[(R(1) * 5 | 0) === 2 || (R(1) * 5 | 0) === 3 ? (R(2) < .6 ? 3 : 0) : [0, 1, 3, 1, 0, 2, 4, 3][R(2) * 8 | 0]], bald: hs < .1, long: hs >= .87, band: hs > .94 || (hs > .74 && hs < .78), R, gk: !i && tm < 2, ref: tm === 2, boot: ['#1a1418', '#e9e4da', '#b8372a'][R(4) * 3 | 0] }, hs < .1 ? 0 : hs < .38 ? 1 : hs < .72 ? 2 : hs < .87 ? 3 : 4);
+      const m = Body.build(this, { T: tm === 2 ? gkc[2] : K, num, name, skin: skins[R(1) * 5 | 0], hair: hairs[(R(1) * 5 | 0) === 2 || (R(1) * 5 | 0) === 3 ? (R(2) < .6 ? 3 : 0) : [0, 1, 3, 1, 0, 2, 4, 3][R(2) * 8 | 0]], bald: hs < .1, long: hs >= .87, band: hs > .94 || (hs > .74 && hs < .78), R, gk: !i && tm < 2, ref: tm === 2, boot: ['#1a1418', '#e9e4da', '#b8372a'][R(4) * 3 | 0] }, hs < .1 ? 0 : hs < .38 ? 1 : hs < .72 ? 2 : hs < .87 ? 3 : 4);
       const k = 1.05 + R(6) * .06, w = k * (.98 + R(5) * .11); m.root.scale.set(w, k, w); m.gait = [.9 + R(31) * .2, .75 + R(32) * .5, (R(33) - .5) * .7, R(34) ** 2 * .3, (R(35) - .5) * .2, .85 + R(36) * .3, R(37) * .025, .7 + R(38) * .9, (R(39) - .5) * .08]; this.scene.add(m.root); m.card = tm === 2 ? this.mesh(new THREE.BoxGeometry(.09, .13, .01), new THREE.MeshBasicMaterial({ color: 0xffd93b }), 0, -.4, 0, m.fR) : null; if (m.card) m.card.visible = false;
     return m;
   }
