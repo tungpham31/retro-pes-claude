@@ -19,6 +19,7 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | E | close control | |
 | Space | sprint | sprint |
 | Esc | pause | pause |
+| R | record video on or off | record video on or off |
 
 On a phone or tablet, on-screen controls appear: a stick under the left thumb (push it far out to sprint) and buttons on the right.
 
@@ -35,4 +36,5 @@ Each version is one commit, titled `v1`, `v2` and so on. [VERSIONS.md](VERSIONS.
 - `js/touch.js`: on-screen controls for phones
 - `js/own.js`: a player's own crest and shirt pictures, kept in their browser
 - `js/net.js`, `js/online.js`, `js/scores.js`: online matches and leaderboard
-- `js/three.min.js`: [three.js](https://threejs.org) r128, MIT licence
+- `js/film.js`: records a match and makes videos from it
+- `js/three.min.js`, `js/lib/`: third-party code, see [licenses](licenses/README.md)
