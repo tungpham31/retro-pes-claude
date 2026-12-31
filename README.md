@@ -1,6 +1,6 @@
 # Golden Hour Football
 
-A retro 11 v 11 football game for the browser, in the spirit of early 2000s console football. The clubs, players, kits, artwork and sounds are original.
+A retro 11 v 11 football game for the browser, in the spirit of early 2000s console football. The players, badges, artwork and sounds are original. Real Madrid and Barcelona appear by name and kit colours only, with invented players, badges and sponsors; the other eight clubs are invented. This is a fan project with no connection to any club or game publisher.
 
 ![v23 kits](screenshots/v23-kits.jpg)
 
@@ -33,5 +33,6 @@ Each version is one commit, titled `v1`, `v2` and so on. [VERSIONS.md](VERSIONS.
 - `js/body.js`, `js/render.js`: players, stadium and camera
 - `js/main.js`: screens, keyboard and game loop
 - `js/touch.js`: on-screen controls for phones
+- `js/own.js`: a player's own crest and shirt pictures, kept in their browser
 - `js/net.js`, `js/online.js`, `js/scores.js`: online matches and leaderboard
 - `js/three.min.js`: [three.js](https://threejs.org) r128, MIT licence
